@@ -220,7 +220,7 @@ fun DashboardScreen(user: UsuarioEntity, onLogout: () -> Unit) {
         ) { innerPadding ->
             Box(modifier = Modifier.fillMaxSize().padding(innerPadding).padding(16.dp)) {
                 when (selectedTabByName) {
-                    "Situación actual del estudiante" -> SituacionActualView(user)
+                    "Situación actual del estudiante" -> SituacionActualView(user, onIrACalificaciones = { selectedTabByName = "Calificaciones (Detalladas)" })
                     "Inscripción de Cursos" -> InscripcionCursosView(user)
                     "Horario de Clases" -> HorarioClasesView(user)
                     "Asistencias (Semana 6)" -> AsistenciasView(user)
@@ -444,6 +444,7 @@ fun AsistenciasView(user: UsuarioEntity) {
 
     var cursoExpandido by remember { mutableStateOf<String?>(null) }
     var semanaSeleccionada by remember { mutableStateOf("Semana 6") }
+    var vistaHorizontalAsistencia by remember { mutableStateOf(false) }
     val listaAsistencias = remember(user) { obtenerAsistenciasMemoria(user) }
 
     // Cargar asistencias guardadas permanentemente en Room DB al iniciar
@@ -495,93 +496,195 @@ fun AsistenciasView(user: UsuarioEntity) {
                     if (estaExpandido) {
                         Spacer(modifier = Modifier.height(8.dp))
                         val semanas = listOf("Semana 1", "Semana 2", "Semana 3", "Semana 4", "Semana 5", "Semana 6")
-                        Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            semanas.forEach { sem ->
-                                val sel = semanaSeleccionada == sem
-                                Button(
-                                    onClick = {
-                                        semanaSeleccionada = sem
-                                        mensajeGuardadoCurso = null
-                                    },
-                                    colors = ButtonDefaults.buttonColors(containerColor = if (sel) Color(0xFF0277BD) else Color(0xFFE1F5FE), contentColor = if (sel) Color.White else Color(0xFF0277BD)),
-                                    modifier = Modifier.height(32.dp),
-                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
-                                ) {
-                                    Text(sem, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                                }
-                            }
-                        }
-                        Spacer(modifier = Modifier.height(10.dp))
 
-                        val listaAlumnos = item.historialAlumnos[semanaSeleccionada] ?: mutableListOf()
-
-                        val alumnosAMostrar = if (!esDocenteOAdmin) {
-                            listaAlumnos.filter {
-                                it.nombreAlumno.equals(user.nombreCompleto, ignoreCase = true) ||
-                                user.nombreCompleto.contains(it.nombreAlumno, ignoreCase = true) ||
-                                it.nombreAlumno.contains(user.nombreCompleto, ignoreCase = true)
-                            }.ifEmpty { listOf(listaAlumnos.first()) }
-                        } else {
-                            listaAlumnos
-                        }
-
-                        Text(
-                            if (esDocenteOAdmin) "Alumnos Matriculados en este Curso (${alumnosAMostrar.size}) - $semanaSeleccionada:"
-                            else "Tu Estado de Asistencia en $semanaSeleccionada:",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color(0xFF002B49)
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-
-                        var hayCambiosSinGuardar = false
-
-                        alumnosAMostrar.forEach { alumnoReg ->
-                            val claveBorrador = "${item.codigo}|$semanaSeleccionada|${alumnoReg.nombreAlumno}"
-                            val estadoMostrado = borradorAsistencias[claveBorrador] ?: alumnoReg.estado
-                            val estaModificado = borradorAsistencias.containsKey(claveBorrador) && borradorAsistencias[claveBorrador] != alumnoReg.estado
-                            if (estaModificado) hayCambiosSinGuardar = true
-
+                        if (!esDocenteOAdmin) {
+                            // MODO ESTUDIANTE: Historial completo sin tocar semana por semana + selector Vertical / Horizontal
                             Row(
-                                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                                modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = if (esDocenteOAdmin) "• ${alumnoReg.nombreAlumno}" else "• ${user.nombreCompleto} (Tú)",
-                                        fontSize = 12.sp,
-                                        color = Color.DarkGray
-                                    )
-                                    if (estaModificado) {
-                                        Text("  * Pendiente de guardar en BD", fontSize = 9.sp, color = Color(0xFFEF6C00), fontWeight = FontWeight.Bold)
+                                Text(
+                                    text = "Historial Completo del Ciclo:",
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color(0xFF002B49)
+                                )
+                                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    Button(
+                                        onClick = { vistaHorizontalAsistencia = false },
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = if (!vistaHorizontalAsistencia) Color(0xFF0277BD) else Color(0xFFE1F5FE),
+                                            contentColor = if (!vistaHorizontalAsistencia) Color.White else Color(0xFF0277BD)
+                                        ),
+                                        modifier = Modifier.height(26.dp),
+                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
+                                    ) { Text("Vertical", fontSize = 10.sp, fontWeight = FontWeight.Bold) }
+
+                                    Button(
+                                        onClick = { vistaHorizontalAsistencia = true },
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = if (vistaHorizontalAsistencia) Color(0xFF0277BD) else Color(0xFFE1F5FE),
+                                            contentColor = if (vistaHorizontalAsistencia) Color.White else Color(0xFF0277BD)
+                                        ),
+                                        modifier = Modifier.height(26.dp),
+                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
+                                    ) { Text("Horizontal", fontSize = 10.sp, fontWeight = FontWeight.Bold) }
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.height(8.dp))
+
+                            val registrosEstudiante = semanas.mapIndexed { idx, sem ->
+                                val listaSem = item.historialAlumnos[sem] ?: mutableListOf()
+                                val al = listaSem.firstOrNull {
+                                    it.nombreAlumno.equals(user.nombreCompleto, ignoreCase = true) ||
+                                    user.nombreCompleto.contains(it.nombreAlumno, ignoreCase = true) ||
+                                    it.nombreAlumno.contains(user.nombreCompleto, ignoreCase = true)
+                                } ?: listaSem.firstOrNull()
+                                Triple(sem, "08:00 - 10:30 • Aula A${201 + idx}", al?.estado ?: "Presente")
+                            }
+
+                            if (!vistaHorizontalAsistencia) {
+                                // VISTA VERTICAL (Lista limpia estilo portal académico)
+                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    registrosEstudiante.forEach { (sem, detalleAula, estadoEst) ->
+                                        val esPresente = estadoEst == "Presente"
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .background(Color(0xFFF8FAFC), RoundedCornerShape(6.dp))
+                                                .padding(horizontal = 10.dp, vertical = 6.dp),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Column {
+                                                Text(sem, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = Color(0xFF002B49))
+                                                Text(detalleAula, fontSize = 10.sp, color = Color.Gray)
+                                            }
+                                            Surface(
+                                                color = if (esPresente) Color(0xFFE8F5E9) else Color(0xFFFFEBEE),
+                                                shape = RoundedCornerShape(4.dp)
+                                            ) {
+                                                Text(
+                                                    text = estadoEst,
+                                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                                    fontSize = 10.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = if (esPresente) Color(0xFF2E7D32) else Color(0xFFD32F2F)
+                                                )
+                                            }
+                                        }
                                     }
                                 }
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Surface(
-                                        color = if (estadoMostrado == "Presente") Color(0xFFE8F5E9) else Color(0xFFFFEBEE),
-                                        shape = RoundedCornerShape(4.dp)
-                                    ) {
-                                        Text(
-                                            text = estadoMostrado,
-                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                            fontSize = 10.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = if (estadoMostrado == "Presente") Color(0xFF2E7D32) else Color(0xFFD32F2F)
-                                        )
+                            } else {
+                                // VISTA HORIZONTAL (Tarjetas deslizable horizontalmente por semana)
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .horizontalScroll(rememberScrollState()),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    registrosEstudiante.forEach { (sem, detalleAula, estadoEst) ->
+                                        val esPresente = estadoEst == "Presente"
+                                        Surface(
+                                            color = Color(0xFFF8FAFC),
+                                            shape = RoundedCornerShape(8.dp),
+                                            modifier = Modifier.width(120.dp)
+                                        ) {
+                                            Column(
+                                                modifier = Modifier.padding(10.dp),
+                                                horizontalAlignment = Alignment.CenterHorizontally,
+                                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                                            ) {
+                                                Text(sem, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = Color(0xFF002B49))
+                                                Text(detalleAula.substringAfter("• "), fontSize = 10.sp, color = Color.Gray)
+                                                Surface(
+                                                    color = if (esPresente) Color(0xFFE8F5E9) else Color(0xFFFFEBEE),
+                                                    shape = RoundedCornerShape(4.dp)
+                                                ) {
+                                                    Text(
+                                                        text = estadoEst,
+                                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                                        fontSize = 10.sp,
+                                                        fontWeight = FontWeight.Bold,
+                                                        color = if (esPresente) Color(0xFF2E7D32) else Color(0xFFD32F2F)
+                                                    )
+                                                }
+                                            }
+                                        }
                                     }
-                                    if (esDocenteOAdmin) {
+                                }
+                            }
+                        } else {
+                            // MODO DOCENTE / ADMIN: Control semanal para tomar asistencia
+                            Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                semanas.forEach { sem ->
+                                    val sel = semanaSeleccionada == sem
+                                    Button(
+                                        onClick = {
+                                            semanaSeleccionada = sem
+                                            mensajeGuardadoCurso = null
+                                        },
+                                        colors = ButtonDefaults.buttonColors(containerColor = if (sel) Color(0xFF0277BD) else Color(0xFFE1F5FE), contentColor = if (sel) Color.White else Color(0xFF0277BD)),
+                                        modifier = Modifier.height(32.dp),
+                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
+                                    ) {
+                                        Text(sem, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                    }
+                                }
+                            }
+                            Spacer(modifier = Modifier.height(10.dp))
+
+                            val listaAlumnos = item.historialAlumnos[semanaSeleccionada] ?: mutableListOf()
+                            Text(
+                                "Alumnos Matriculados en este Curso (${listaAlumnos.size}) - $semanaSeleccionada:",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFF002B49)
+                            )
+                            Spacer(modifier = Modifier.height(4.dp))
+
+                            var hayCambiosSinGuardar = false
+
+                            listaAlumnos.forEach { alumnoReg ->
+                                val claveBorrador = "${item.codigo}|$semanaSeleccionada|${alumnoReg.nombreAlumno}"
+                                val estadoMostrado = borradorAsistencias[claveBorrador] ?: alumnoReg.estado
+                                val estaModificado = borradorAsistencias.containsKey(claveBorrador) && borradorAsistencias[claveBorrador] != alumnoReg.estado
+                                if (estaModificado) hayCambiosSinGuardar = true
+
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(text = "• ${alumnoReg.nombreAlumno}", fontSize = 12.sp, color = Color.DarkGray)
+                                        if (estaModificado) {
+                                            Text("  * Pendiente de guardar en BD", fontSize = 9.sp, color = Color(0xFFEF6C00), fontWeight = FontWeight.Bold)
+                                        }
+                                    }
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Surface(
+                                            color = if (estadoMostrado == "Presente") Color(0xFFE8F5E9) else Color(0xFFFFEBEE),
+                                            shape = RoundedCornerShape(4.dp)
+                                        ) {
+                                            Text(
+                                                text = estadoMostrado,
+                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                                fontSize = 10.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = if (estadoMostrado == "Presente") Color(0xFF2E7D32) else Color(0xFFD32F2F)
+                                            )
+                                        }
                                         Spacer(modifier = Modifier.width(6.dp))
                                         Button(
                                             onClick = {
                                                 mensajeGuardadoCurso = null
                                                 val nuevoEstado = if (estadoMostrado == "Presente") "Ausente" else "Presente"
                                                 val mapaActualizado = borradorAsistencias.toMutableMap()
-                                                if (nuevoEstado == alumnoReg.estado) {
-                                                    mapaActualizado.remove(claveBorrador)
-                                                } else {
-                                                    mapaActualizado[claveBorrador] = nuevoEstado
-                                                }
+                                                if (nuevoEstado == alumnoReg.estado) mapaActualizado.remove(claveBorrador)
+                                                else mapaActualizado[claveBorrador] = nuevoEstado
                                                 borradorAsistencias = mapaActualizado
                                             },
                                             modifier = Modifier.height(28.dp),
@@ -593,9 +696,7 @@ fun AsistenciasView(user: UsuarioEntity) {
                                     }
                                 }
                             }
-                        }
 
-                        if (esDocenteOAdmin) {
                             Spacer(modifier = Modifier.height(10.dp))
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -606,12 +707,10 @@ fun AsistenciasView(user: UsuarioEntity) {
                                     onClick = {
                                         val mapaRestante = borradorAsistencias.toMutableMap()
                                         val aPersistir = mutableListOf<RegistroAsistenciaPersistenteEntity>()
-                                        alumnosAMostrar.forEach { alumnoReg ->
+                                        listaAlumnos.forEach { alumnoReg ->
                                             val clave = "${item.codigo}|$semanaSeleccionada|${alumnoReg.nombreAlumno}"
                                             val nuevoVal = mapaRestante.remove(clave)
-                                            if (nuevoVal != null) {
-                                                alumnoReg.estado = nuevoVal
-                                            }
+                                            if (nuevoVal != null) alumnoReg.estado = nuevoVal
                                             aPersistir.add(
                                                 RegistroAsistenciaPersistenteEntity(
                                                     clave = clave,
@@ -634,44 +733,16 @@ fun AsistenciasView(user: UsuarioEntity) {
                                         }
                                     },
                                     enabled = hayCambiosSinGuardar,
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = Color(0xFF2E7D32),
-                                        disabledContainerColor = Color(0xFFBDBDBD)
-                                    ),
+                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2E7D32), disabledContainerColor = Color(0xFFBDBDBD)),
                                     modifier = Modifier.weight(1f).height(36.dp)
                                 ) {
-                                    Text(
-                                        text = if (hayCambiosSinGuardar) "Guardar Cambios" else "Sin cambios pendientes",
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = Color.White
-                                    )
-                                }
-
-                                if (hayCambiosSinGuardar) {
-                                    OutlinedButton(
-                                        onClick = {
-                                            val mapaRestante = borradorAsistencias.toMutableMap()
-                                            alumnosAMostrar.forEach { alumnoReg ->
-                                                mapaRestante.remove("${item.codigo}|$semanaSeleccionada|${alumnoReg.nombreAlumno}")
-                                            }
-                                            borradorAsistencias = mapaRestante
-                                        },
-                                        modifier = Modifier.height(36.dp)
-                                    ) {
-                                        Text("Descartar", fontSize = 11.sp, color = Color(0xFFC62828))
-                                    }
+                                    Text(if (hayCambiosSinGuardar) "Guardar Cambios" else "Sin cambios pendientes", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.White)
                                 }
                             }
 
                             if (mensajeGuardadoCurso == "${item.codigo}_$semanaSeleccionada") {
                                 Spacer(modifier = Modifier.height(6.dp))
-                                Text(
-                                    text = "Guardado permanentemente en base de datos ($semanaSeleccionada).",
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color(0xFF2E7D32)
-                                )
+                                Text("Guardado permanentemente en base de datos ($semanaSeleccionada).", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF2E7D32))
                             }
                         }
                     }
@@ -1111,8 +1182,11 @@ fun MapaCampusArequipaView(user: UsuarioEntity) {
 }
 
 @Composable
-fun SituacionActualView(user: UsuarioEntity) {
+fun SituacionActualView(user: UsuarioEntity, onIrACalificaciones: () -> Unit = {}) {
     val cursos = remember(user) { obtenerCursosParaUsuario(user) }
+    val calificaciones = remember(user) { obtenerCalificacionesMemoria(user) }
+    val esEstudiante = !esAdminGeneral(user) && !esProfesorAdmin(user) && !esProfesorNormal(user)
+
     LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxSize()) {
         item {
             Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White)) {
@@ -1124,7 +1198,71 @@ fun SituacionActualView(user: UsuarioEntity) {
                 }
             }
         }
-        if (!esAdminGeneral(user) && !esProfesorAdmin(user) && !esProfesorNormal(user)) {
+
+        // 1. NOTAS ACTUALES ARRIBA (Lo primero que quiere ver el estudiante)
+        if (esEstudiante) {
+            item {
+                val resumenNotas = calificaciones.map { c ->
+                    val al = c.alumnosCalificaciones.firstOrNull {
+                        it.nombreAlumno.equals(user.nombreCompleto, ignoreCase = true) ||
+                        user.nombreCompleto.contains(it.nombreAlumno, ignoreCase = true) ||
+                        it.nombreAlumno.contains(user.nombreCompleto, ignoreCase = true)
+                    } ?: c.alumnosCalificaciones.first()
+                    c.curso to al.calcularPromedioFinal()
+                }
+                val promedioGeneral = if (resumenNotas.isNotEmpty()) resumenNotas.map { it.second }.average() else 0.0
+
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFF002B49)),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column {
+                                Text("MIS NOTAS ACTUALES DEL CICLO", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = Color(0xFFFFD54F))
+                                Text("Promedio Ponderado: ${String.format("%.2f", promedioGeneral)}", fontWeight = FontWeight.ExtraBold, fontSize = 18.sp, color = Color(0xFF81C784))
+                            }
+                            Button(
+                                onClick = onIrACalificaciones,
+                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0277BD)),
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                            ) {
+                                Text("Simular Notas →", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                            }
+                        }
+
+                        resumenNotas.forEach { (nombreCurso, prom) ->
+                            val aprobado = prom >= 13.0
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(nombreCurso, fontSize = 11.sp, color = Color.White, modifier = Modifier.weight(1f))
+                                Surface(
+                                    color = if (aprobado) Color(0xFF2E7D32) else Color(0xFFC62828),
+                                    shape = RoundedCornerShape(6.dp)
+                                ) {
+                                    Text(
+                                        text = String.format("%.2f", prom),
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 11.sp,
+                                        color = Color.White
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 2. ESTADO DE PENSIONES ABAJO DE NOTAS
             item {
                 val consolidadoVm: ConsolidadoViewModel = viewModel()
                 val simState by consolidadoVm.uiState.collectAsState()
@@ -1134,6 +1272,8 @@ fun SituacionActualView(user: UsuarioEntity) {
                 )
             }
         }
+
+        // 3. RESUMEN DE CURSOS Y ACCESOS AL FINAL
         item { Text(if (esProfesorNormal(user)) "Mi Curso Asignado" else "Resumen de Cursos y Accesos", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = Color(0xFF0277BD)) }
         items(cursos) { item ->
             Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White)) {
@@ -1146,7 +1286,6 @@ fun SituacionActualView(user: UsuarioEntity) {
         }
     }
 }
-
 @Composable
 fun InscripcionCursosView(user: UsuarioEntity) {
     val cursosInscritos = remember(user) { obtenerCursosParaUsuario(user) }

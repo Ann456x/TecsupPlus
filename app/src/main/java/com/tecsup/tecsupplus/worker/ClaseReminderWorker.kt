@@ -24,13 +24,21 @@ class ClaseReminderWorker(
     }
 
     companion object {
+        private const val WORK_NAME = "tecsup_clase_reminder"
+
         fun programarRecordatorios(context: Context) {
-            val request = PeriodicWorkRequestBuilder<ClaseReminderWorker>(6, TimeUnit.HOURS).build()
+            val request = PeriodicWorkRequestBuilder<ClaseReminderWorker>(6, TimeUnit.HOURS)
+                .setInitialDelay(15, TimeUnit.MINUTES)
+                .build()
             WorkManager.getInstance(context).enqueueUniquePeriodicWork(
-                "tecsup_clase_reminder",
-                ExistingPeriodicWorkPolicy.KEEP,
+                WORK_NAME,
+                ExistingPeriodicWorkPolicy.REPLACE,
                 request
             )
+        }
+
+        fun cancelarRecordatorios(context: Context) {
+            WorkManager.getInstance(context).cancelUniqueWork(WORK_NAME)
         }
     }
 }
