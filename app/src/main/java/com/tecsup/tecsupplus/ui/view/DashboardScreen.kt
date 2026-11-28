@@ -13,6 +13,11 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.platform.LocalContext
 import com.tecsup.tecsupplus.data.local.AppDatabase
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.tecsup.tecsupplus.ui.components.GuiaPensionesCard
+import com.tecsup.tecsupplus.ui.components.SimuladorNotasCard
+import com.tecsup.tecsupplus.ui.viewmodel.ConsolidadoViewModel
+import com.tecsup.tecsupplus.ui.viewmodel.CursoResumenSimulacion
 import com.tecsup.tecsupplus.data.local.RegistroAsistenciaPersistenteEntity
 import com.tecsup.tecsupplus.data.local.RegistroNotaPersistenteEntity
 import com.tecsup.tecsupplus.data.repository.TecsupRepository
@@ -748,91 +753,51 @@ fun CalificacionesView(user: UsuarioEntity) {
 
         if (vistaConsolidado) {
             if (!esDocenteOAdmin) {
-                // CONSOLIDADO BOLETA PONDERADA DEL ESTUDIANTE
+                // CONSOLIDADO INTERACTIVO + SIMULADOR DE NOTAS (MVVM + UDF)
                 item {
-                    var sumaPonderada = 0.0
-                    var totalCreditos = 0
-                    var creditosAprobados = 0
-                    val filasBoleta = calificacionesCursos.map { curso ->
-                        val al = curso.alumnosCalificaciones.firstOrNull {
-                            it.nombreAlumno.equals(user.nombreCompleto, ignoreCase = true) ||
-                            user.nombreCompleto.contains(it.nombreAlumno, ignoreCase = true) ||
-                            it.nombreAlumno.contains(user.nombreCompleto, ignoreCase = true)
-                        } ?: curso.alumnosCalificaciones.first()
+                    val consolidadoVm: ConsolidadoViewModel = viewModel()
+                    val simState by consolidadoVm.uiState.collectAsState()
 
-                        val prom = al.calcularPromedioFinal()
-                        val cred = 4
-                        sumaPonderada += prom * cred
-                        totalCreditos += cred
-                        if (prom >= 13.0) creditosAprobados += cred
-                        Triple(curso.curso, cred, prom)
-                    }
-                    val promedioPonderadoCiclo = if (totalCreditos > 0) sumaPonderada / totalCreditos else 0.0
-
-                    Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color(0xFF002B49))) {
-                        Column(modifier = Modifier.padding(16.dp)) {
-                            Text("CONSOLIDADO OFICIAL DE NOTAS DEL CICLO", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Color(0xFFFFD54F))
-                            Text("Estudiante: ${user.nombreCompleto} | Carrera: ${user.carrera ?: "General"}", fontSize = 11.sp, color = Color.White)
-                            Spacer(modifier = Modifier.height(10.dp))
-                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Column {
-                                    Text("Promedio Ponderado", fontSize = 10.sp, color = Color.LightGray)
-                                    Text(String.format("%.2f", promedioPonderadoCiclo), fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color(0xFF81C784))
-                                }
-                                Column(horizontalAlignment = Alignment.End) {
-                                    Text("Créditos Aprobados", fontSize = 10.sp, color = Color.LightGray)
-                                    Text("$creditosAprobados / $totalCreditos cr.", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.White)
-                                }
-                            }
+                    val listaCursosSim = remember(calificacionesCursos, user) {
+                        calificacionesCursos.map { curso ->
+                            val al = curso.alumnosCalificaciones.firstOrNull {
+                                it.nombreAlumno.equals(user.nombreCompleto, ignoreCase = true) ||
+                                user.nombreCompleto.contains(it.nombreAlumno, ignoreCase = true) ||
+                                it.nombreAlumno.contains(user.nombreCompleto, ignoreCase = true)
+                            } ?: curso.alumnosCalificaciones.first()
+                            CursoResumenSimulacion(
+                                nombre = curso.curso,
+                                creditos = 4,
+                                nota1 = al.nota1,
+                                nota2 = al.nota2,
+                                nota3 = al.nota3,
+                                nota4 = al.nota4,
+                                nota5Actual = al.nota5
+                            )
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White)) {
-                        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("Resumen Consolidado por Asignatura", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Color(0xFF0277BD))
-                            filasBoleta.forEach { (nombreCurso, cred, prom) ->
-                                val aprobado = prom >= 13.0
-                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(nombreCurso, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, color = Color(0xFF002B49))
-                                        Text("$cred Créditos • ${if (aprobado) "APROBADO" else "EN RIESGO"}", fontSize = 10.sp, color = if (aprobado) Color(0xFF2E7D32) else Color(0xFFC62828))
-                                    }
-                                    Surface(color = if (aprobado) Color(0xFFE8F5E9) else Color(0xFFFFEBEE), shape = RoundedCornerShape(6.dp)) {
-                                        Text(
-                                            text = String.format("%.2f", prom),
-                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                                            fontWeight = FontWeight.Bold,
-                                            fontSize = 12.sp,
-                                            color = if (aprobado) Color(0xFF2E7D32) else Color(0xFFC62828)
-                                        )
-                                    }
-                                }
-                                Divider()
-                            }
-
-                            Button(
-                                onClick = {
-                                    val resumenTexto = buildString {
-                                        appendLine("CONSOLIDADO ACADÉMICO TECSUPPLUS")
-                                        appendLine("Estudiante: ${user.nombreCompleto}")
-                                        appendLine("Promedio Ponderado: ${String.format("%.2f", promedioPonderadoCiclo)}")
-                                        filasBoleta.forEach { (c, cr, p) -> appendLine("- $c ($cr cr): ${String.format("%.2f", p)}") }
-                                    }
-                                    val sendIntent = Intent(Intent.ACTION_SEND).apply {
-                                        type = "text/plain"
-                                        putExtra(Intent.EXTRA_TEXT, resumenTexto)
-                                    }
-                                    context.startActivity(Intent.createChooser(sendIntent, "Compartir Consolidado de Notas"))
-                                },
-                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0277BD)),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Text("Exportar / Compartir Consolidado", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 11.sp)
-                            }
-                        }
+                    LaunchedEffect(listaCursosSim) {
+                        consolidadoVm.cargarCursosParaSimulacion(listaCursosSim)
                     }
+
+                    val (promedioPonderadoSim, creditosAprobadosSim) = remember(simState.cursos, simState.notasSimuladasMap) {
+                        consolidadoVm.calcularPromedioPonderadoSimulado()
+                    }
+                    val totalCreditos = simState.cursos.sumOf { it.creditos }
+
+                    SimuladorNotasCard(
+                        cursos = simState.cursos,
+                        notasSimuladasMap = simState.notasSimuladasMap,
+                        promedioPonderado = promedioPonderadoSim,
+                        creditosAprobados = creditosAprobadosSim,
+                        totalCreditos = totalCreditos,
+                        onNotaSimuladaChange = { cursoNom, nuevaN5 ->
+                            consolidadoVm.actualizarNotaSimulada(cursoNom, nuevaN5)
+                        },
+                        onResetSimulacion = { consolidadoVm.reiniciarSimulacion() },
+                        onExportarCsvClick = { consolidadoVm.generarYCompartirCsv(context, user) }
+                    )
                 }
             } else {
                 // CONSOLIDADO ACTA RESUMEN PARA DOCENTES Y ADMINS
@@ -1157,6 +1122,16 @@ fun SituacionActualView(user: UsuarioEntity) {
                     Text(text = "Rol: ${user.rol} | Carrera: ${user.carrera ?: "General"}", fontSize = 13.sp, color = Color.DarkGray)
                     Text(text = "Sede: Arequipa | Estado: ACTIVO (Semana 6)", fontSize = 12.sp, color = Color(0xFF2E7D32), fontWeight = FontWeight.Bold)
                 }
+            }
+        }
+        if (!esAdminGeneral(user) && !esProfesorAdmin(user) && !esProfesorNormal(user)) {
+            item {
+                val consolidadoVm: ConsolidadoViewModel = viewModel()
+                val simState by consolidadoVm.uiState.collectAsState()
+                GuiaPensionesCard(
+                    codigoAlumno = "TEC-${user.id.toString().padStart(4, '0')}-${user.username.uppercase().take(4)}",
+                    cuotas = simState.cuotasPension
+                )
             }
         }
         item { Text(if (esProfesorNormal(user)) "Mi Curso Asignado" else "Resumen de Cursos y Accesos", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = Color(0xFF0277BD)) }
