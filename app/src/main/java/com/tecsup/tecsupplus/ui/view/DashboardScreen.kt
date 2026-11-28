@@ -184,39 +184,73 @@ fun DashboardScreen(user: UsuarioEntity, onLogout: () -> Unit) {
     ) {
         Scaffold(
             topBar = {
-                TopAppBar(
-                    title = {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Surface(color = Color.White, shape = RoundedCornerShape(4.dp)) {
-                                Text(
-                                    text = " T ",
-                                    color = tecsupPrimary,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 20.sp,
-                                    modifier = Modifier.padding(horizontal = 4.dp)
+                Surface(
+                    shadowElevation = 4.dp,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(
+                                androidx.compose.ui.graphics.Brush.horizontalGradient(
+                                    colors = listOf(Color(0xFF001E36), Color(0xFF0277BD))
                                 )
-                            }
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Text(text = "TecsupPlus Arequipa", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                        }
-                    },
-                    navigationIcon = {
-                        IconButton(onClick = { scope.launch { drawerState.open() } }) {
-                            Icon(Icons.Default.Menu, contentDescription = "Menú", tint = Color.White)
-                        }
-                    },
-                    actions = {
-                        IconButton(onClick = { selectedTabByName = "Mapa del Campus (Arequipa)" }) {
-                            Icon(Icons.Default.LocationOn, contentDescription = "Mapa", tint = Color.White)
-                        }
-                        IconButton(onClick = { selectedTabByName = "Perfil y Ayuda" }) {
-                            Icon(Icons.Default.AccountCircle, contentDescription = "Perfil", tint = Color.White)
-                        }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(containerColor = tecsupPrimary)
-                )
+                            )
+                    ) {
+                        TopAppBar(
+                            title = {
+                                Column {
+                                    Text(
+                                        text = "TecsupPlus Arequipa",
+                                        color = Color.White,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontSize = 16.sp
+                                    )
+                                    Text(
+                                        text = "${user.carrera ?: "Campus Sur"} • Semana 6",
+                                        color = Color(0xFFBAE6FD),
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Medium
+                                    )
+                                }
+                            },
+                            navigationIcon = {
+                                IconButton(onClick = { scope.launch { drawerState.open() } }) {
+                                    Icon(Icons.Default.Menu, contentDescription = "Menú", tint = Color.White)
+                                }
+                            },
+                            actions = {
+                                IconButton(onClick = { selectedTabByName = "Mapa del Campus (Arequipa)" }) {
+                                    Icon(Icons.Default.LocationOn, contentDescription = "Mapa", tint = Color.White)
+                                }
+                                val iniciales = user.nombreCompleto
+                                    .split(" ")
+                                    .filter { it.isNotBlank() }
+                                    .take(2)
+                                    .joinToString("") { it.first().uppercase() }
+                                IconButton(onClick = { selectedTabByName = "Perfil y Ayuda" }) {
+                                    Surface(
+                                        color = Color.White,
+                                        shape = androidx.compose.foundation.shape.CircleShape,
+                                        modifier = Modifier.size(30.dp)
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Text(
+                                                text = iniciales.ifEmpty { "U" },
+                                                color = Color(0xFF001E36),
+                                                fontWeight = FontWeight.ExtraBold,
+                                                fontSize = 11.sp
+                                            )
+                                        }
+                                    }
+                                }
+                            },
+                            colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
+                        )
+                    }
+                }
             },
-            containerColor = Color(0xFFF0F7FF)
+            containerColor = Color(0xFFF1F5F9)
         ) { innerPadding ->
             Box(modifier = Modifier.fillMaxSize().padding(innerPadding).padding(16.dp)) {
                 when (selectedTabByName) {
