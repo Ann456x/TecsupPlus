@@ -1,11 +1,19 @@
 ﻿package com.tecsup.tecsupplus.ui.components
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -23,72 +31,106 @@ fun SimuladorNotasCard(
     onResetSimulacion: () -> Unit,
     onExportarCsvClick: () -> Unit
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        // Cabecera KPI visual del ciclo
+    val colorPonderado by animateColorAsState(
+        targetValue = if (promedioPonderado >= 13.0) Color(0xFF69F0AE) else Color(0xFFFF8A80),
+        animationSpec = tween(300),
+        label = "colorPonderado"
+    )
+
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        // Cabecera KPI con degradado institucional
         Card(
             modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = Color(0xFF002B49)),
-            shape = RoundedCornerShape(14.dp)
+            shape = RoundedCornerShape(16.dp),
+            elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
         ) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "CONSOLIDADO Y SIMULADOR DEL CICLO",
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 12.sp,
-                        color = Color(0xFFFFD54F)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(
+                        Brush.horizontalGradient(
+                            colors = listOf(Color(0xFF001E36), Color(0xFF026AA7))
+                        )
                     )
-                    TextButton(
-                        onClick = onResetSimulacion,
-                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)
+                    .padding(16.dp)
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("Restaurar notas", fontSize = 10.sp, color = Color(0xFF81D4FA))
-                    }
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.Bottom
-                ) {
-                    Column {
-                        Text("Promedio Ponderado Proyectado", fontSize = 10.sp, color = Color.LightGray)
                         Text(
-                            text = String.format("%.2f", promedioPonderado),
-                            fontSize = 26.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = if (promedioPonderado >= 13.0) Color(0xFF81C784) else Color(0xFFFF8A80)
-                        )
-                    }
-                    Column(horizontalAlignment = Alignment.End) {
-                        Text("Créditos Aprobados", fontSize = 10.sp, color = Color.LightGray)
-                        Text(
-                            text = "$creditosAprobados / $totalCreditos cr.",
-                            fontSize = 16.sp,
+                            text = "SIMULADOR PONDERADO DEL CICLO",
                             fontWeight = FontWeight.Bold,
-                            color = Color.White
+                            fontSize = 11.sp,
+                            letterSpacing = 0.6.sp,
+                            color = Color(0xFFFFD54F)
                         )
+                        Surface(
+                            onClick = onResetSimulacion,
+                            color = Color.White.copy(alpha = 0.14f),
+                            shape = RoundedCornerShape(8.dp)
+                        ) {
+                            Text(
+                                text = "Restaurar",
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = Color.White
+                            )
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.Bottom
+                    ) {
+                        Column {
+                            Text("Promedio Proyectado", fontSize = 11.sp, color = Color(0xFFCFD8DC))
+                            Text(
+                                text = String.format("%.2f", promedioPonderado),
+                                fontSize = 30.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
+                                color = colorPonderado
+                            )
+                        }
+                        Column(horizontalAlignment = Alignment.End) {
+                            Text("Créditos Aprobados", fontSize = 11.sp, color = Color(0xFFCFD8DC))
+                            Text(
+                                text = "$creditosAprobados / $totalCreditos cr.",
+                                fontSize = 17.sp,
+                                fontWeight = FontWeight.Bold,
+                                style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
+                                color = Color.White
+                            )
+                        }
                     }
                 }
             }
         }
 
-        // Tarjeta interactiva por cada curso con semáforo, barra de progreso y Slider
+        // Tarjetas interactivas por curso con borde fino y animaciones fluidas
         cursos.forEach { curso ->
             val n5Sim = notasSimuladasMap[curso.nombre] ?: curso.nota5Actual.toFloat()
             val promProyectado = curso.promedioConNota5(n5Sim.toDouble())
             val aprobado = promProyectado >= 13.0
             val minimaRequerida = curso.notaMinimaRequeridaEnFinal(13.0)
 
-            val colorEstado = when {
+            val targetColor = when {
                 promProyectado >= 14.5 -> Color(0xFF2E7D32)
                 promProyectado >= 13.0 -> Color(0xFFEF6C00)
                 else -> Color(0xFFC62828)
             }
+            val colorEstado by animateColorAsState(targetValue = targetColor, animationSpec = tween(250), label = "estado")
+            val progresoAnimado by animateFloatAsState(
+                targetValue = (promProyectado / 20.0).toFloat().coerceIn(0f, 1f),
+                animationSpec = tween(220),
+                label = "progreso"
+            )
+
             val etiquetaEstado = when {
                 promProyectado >= 14.5 -> "SEGURO"
                 promProyectado >= 13.0 -> "AL LÍMITE"
@@ -98,51 +140,53 @@ fun SimuladorNotasCard(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = Color.White),
-                shape = RoundedCornerShape(12.dp)
+                border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                shape = RoundedCornerShape(16.dp),
+                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
             ) {
-                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(curso.nombre, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Color(0xFF002B49))
+                        Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                            Text(curso.nombre, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Color(0xFF0F172A))
                             Text(
                                 text = if (minimaRequerida <= 20.0) {
-                                    "Necesitas mín. ${String.format("%.1f", minimaRequerida)} en Eval. Final para 13.0"
+                                    "Meta 13.0: necesitas mín. ${String.format("%.1f", minimaRequerida)} en Final"
                                 } else {
-                                    "Requiere recuperación / sustitutorio"
+                                    "Requiere evaluación sustitutoria"
                                 },
-                                fontSize = 10.sp,
-                                color = Color.Gray
+                                fontSize = 11.sp,
+                                color = Color(0xFF64748B)
                             )
                         }
                         Surface(
-                            color = colorEstado.copy(alpha = 0.14f),
-                            shape = RoundedCornerShape(8.dp)
+                            color = colorEstado.copy(alpha = 0.12f),
+                            shape = RoundedCornerShape(10.dp)
                         ) {
                             Text(
                                 text = "${String.format("%.2f", promProyectado)} • $etiquetaEstado",
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 11.sp,
+                                style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                                 color = colorEstado
                             )
                         }
                     }
 
-                    // Barra visual de progreso sobre 20
                     LinearProgressIndicator(
-                        progress = { (promProyectado / 20.0).toFloat().coerceIn(0f, 1f) },
+                        progress = { progresoAnimado },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(7.dp),
+                            .height(8.dp)
+                            .clip(RoundedCornerShape(4.dp)),
                         color = colorEstado,
-                        trackColor = Color(0xFFECEFF1)
+                        trackColor = Color(0xFFF1F5F9)
                     )
 
-                    // Slider interactivo para simular la nota final (10%)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
@@ -152,11 +196,12 @@ fun SimuladorNotasCard(
                             text = "Simular Eval. Final (10%): ${String.format("%.1f", n5Sim)}",
                             fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold,
+                            style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
                             color = Color(0xFF0277BD)
                         )
                         Text(
-                            text = if (aprobado) "Aprueba" else "Desaprueba",
-                            fontSize = 10.sp,
+                            text = if (aprobado) "Aprueba el curso" else "Desaprueba",
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             color = colorEstado
                         )
@@ -169,21 +214,22 @@ fun SimuladorNotasCard(
                         steps = 39,
                         colors = SliderDefaults.colors(
                             thumbColor = Color(0xFF0277BD),
-                            activeTrackColor = colorEstado
+                            activeTrackColor = colorEstado,
+                            inactiveTrackColor = Color(0xFFE2E8F0)
                         )
                     )
                 }
             }
         }
 
-        // Botón de exportación real a Excel / CSV
         Button(
             onClick = onExportarCsvClick,
-            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2E7D32)),
-            modifier = Modifier.fillMaxWidth()
+            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1B5E20)),
+            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier.fillMaxWidth().height(46.dp)
         ) {
             Text(
-                text = "📊 Exportar Consolidado a Excel (.CSV)",
+                text = "Exportar Consolidado a Excel (.CSV)",
                 color = Color.White,
                 fontWeight = FontWeight.Bold,
                 fontSize = 12.sp

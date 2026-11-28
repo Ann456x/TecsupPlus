@@ -1,6 +1,8 @@
 ﻿package com.tecsup.tecsupplus.ui.components
 
 import android.widget.Toast
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -30,58 +32,83 @@ fun GuiaPensionesCard(
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = Color.White),
-        shape = RoundedCornerShape(12.dp)
+        border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+        shape = RoundedCornerShape(16.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
     ) {
-        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column {
-                    Text("Estado de Pensiones y Pagos", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Color(0xFF002B49))
-                    Text("Código de pago: $codigoAlumno", fontSize = 11.sp, color = Color(0xFF0277BD), fontWeight = FontWeight.SemiBold)
+                    Text("Estado de Pensiones y Pagos", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Color(0xFF0F172A))
+                    Text("Código: $codigoAlumno", fontSize = 11.sp, color = Color(0xFF0277BD), fontWeight = FontWeight.SemiBold)
                 }
-                OutlinedButton(
+                FilledTonalButton(
                     onClick = {
                         clipboard.setText(AnnotatedString(codigoAlumno))
                         Toast.makeText(context, "Código $codigoAlumno copiado", Toast.LENGTH_SHORT).show()
                     },
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                    shape = RoundedCornerShape(10.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
                 ) {
-                    Text("Copiar Código", fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Text("Copiar Código", fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
             }
 
             if (proximaCuota != null) {
-                Surface(color = Color(0xFFFFF8E1), shape = RoundedCornerShape(8.dp), modifier = Modifier.fillMaxWidth()) {
+                Surface(
+                    color = Color(0xFFFFFBEB),
+                    border = BorderStroke(1.dp, Color(0xFFFDE68A)),
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
                     Row(
-                        modifier = Modifier.padding(10.dp),
+                        modifier = Modifier.padding(12.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("Próximo vencimiento: ${proximaCuota.concepto}", fontWeight = FontWeight.Bold, fontSize = 11.sp, color = Color(0xFFE65100))
-                            Text("Vence: ${proximaCuota.vencimiento}", fontSize = 10.sp, color = Color.DarkGray)
+                            Text("Próximo vencimiento: ${proximaCuota.concepto}", fontWeight = FontWeight.Bold, fontSize = 11.sp, color = Color(0xFFB45309))
+                            Text("Fecha límite: ${proximaCuota.vencimiento}", fontSize = 10.sp, color = Color(0xFF78350F))
                         }
-                        Text("S/ ${String.format("%.2f", proximaCuota.montoSoles)}", fontWeight = FontWeight.ExtraBold, fontSize = 13.sp, color = Color(0xFFE65100))
+                        Text(
+                            text = "S/ ${String.format("%.2f", proximaCuota.montoSoles)}",
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 15.sp,
+                            style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
+                            color = Color(0xFFB45309)
+                        )
                     }
                 }
             }
 
-            cuotas.forEach { c ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(c.concepto, fontSize = 11.sp, color = Color.DarkGray, modifier = Modifier.weight(1f))
-                    Text(
-                        text = if (c.pagada) "PAGADO" else "PENDIENTE",
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = if (c.pagada) Color(0xFF2E7D32) else Color(0xFFC62828)
-                    )
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                cuotas.forEach { c ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(Color(0xFFF8FAFC), RoundedCornerShape(8.dp))
+                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(c.concepto, fontSize = 11.sp, color = Color(0xFF334155), modifier = Modifier.weight(1f))
+                        Surface(
+                            color = if (c.pagada) Color(0xFFDCFCE7) else Color(0xFFFEE2E2),
+                            shape = RoundedCornerShape(6.dp)
+                        ) {
+                            Text(
+                                text = if (c.pagada) "PAGADO" else "PENDIENTE",
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (c.pagada) Color(0xFF166534) else Color(0xFF991B1B)
+                            )
+                        }
+                    }
                 }
             }
 
@@ -98,12 +125,17 @@ fun GuiaPensionesCard(
             }
 
             if (mostrarPasosPago) {
-                Surface(color = Color(0xFFF1F8E9), shape = RoundedCornerShape(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("1. Abre Yape (Yapear Servicios), Banca Móvil BCP o Interbank.", fontSize = 11.sp, color = Color(0xFF1B5E20))
-                        Text("2. Busca la empresa 'TECSUP' → Pago de Pensiones.", fontSize = 11.sp, color = Color(0xFF1B5E20))
-                        Text("3. Ingresa tu código de alumno ($codigoAlumno) y confirma el monto.", fontSize = 11.sp, color = Color(0xFF1B5E20))
-                        Text("4. El comprobante se sincroniza automáticamente con Tesorería (Sector 1).", fontSize = 10.sp, color = Color.Gray)
+                Surface(
+                    color = Color(0xFFF0FDF4),
+                    border = BorderStroke(1.dp, Color(0xFFBBF7D0)),
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("1. Abre Yape (Yapear Servicios), Banca Móvil BCP o Interbank.", fontSize = 11.sp, color = Color(0xFF14532D))
+                        Text("2. Busca la empresa 'TECSUP' → Pago de Pensiones.", fontSize = 11.sp, color = Color(0xFF14532D))
+                        Text("3. Ingresa tu código de alumno ($codigoAlumno) y confirma el monto.", fontSize = 11.sp, color = Color(0xFF14532D))
+                        Text("4. El comprobante se sincroniza con Tesorería (Sector 1).", fontSize = 10.sp, color = Color(0xFF64748B))
                     }
                 }
             }
