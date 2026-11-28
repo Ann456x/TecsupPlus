@@ -1347,7 +1347,7 @@ fun InscripcionCursosView(user: UsuarioEntity) {
     val cursosInscritos = remember(user) { obtenerCursosParaUsuario(user) }
     val puedeEditarLink = esAdminGeneral(user) || esProfesorAdmin(user) || esProfesorNormal(user)
 
-    var cursoEditando by remember { mutableStateOf<CursoItem?>(null) }
+    var cursoEditando by remember { mutableStateOf<CursoInscritoModel?>(null) }
     var textoNuevoLink by remember { mutableStateOf("") }
     var versionLinks by remember { mutableIntStateOf(0) }
 
@@ -1403,7 +1403,7 @@ fun InscripcionCursosView(user: UsuarioEntity) {
             Spacer(modifier = Modifier.height(6.dp))
         }
         items(cursosInscritos, key = { "${it.codigo}_$versionLinks" }) { item ->
-            val enlaceActual = prefs.getString("link_${item.codigo}", item.enlaceWhatsapp) ?: item.enlaceWhatsapp
+            val enlaceActual = prefs.getString("link_${item.codigo}", item.wppGroup) ?: item.wppGroup
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = Color.White),
