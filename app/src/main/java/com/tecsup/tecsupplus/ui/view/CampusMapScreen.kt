@@ -436,7 +436,7 @@ fun CampusMapScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("PRÓXIMA CLASE EN HORARIO:", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color(0xFF81D4FA))
+                            Text(if (user.rol.contains("PROFESOR", true) || user.rol.contains("ADMIN", true)) "PRÓXIMA CLASE A DICTAR:" else "PRÓXIMA CLASE EN HORARIO:", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color(0xFF81D4FA))
                             Text(uiState.proximaClase.curso, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = Color(0xFFFFD54F))
                             Text(
                                 "${uiState.proximaClase.aula} • Sector [${uiState.proximaClase.sectorNumero}] • ${uiState.proximaClase.horaTexto}",
@@ -455,7 +455,7 @@ fun CampusMapScreen(
                         }
                     }
 
-                    if (!user.rol.equals("PROFESOR", true)) {
+                    val esDocenteOAdminMap = user.rol.contains("PROFESOR", ignoreCase = true) || user.rol.contains("ADMIN", ignoreCase = true); if (!esDocenteOAdminMap) {
                         Button(
                             onClick = { mapViewModel.abrirDialogoTardanza(true) },
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFF6D00)),

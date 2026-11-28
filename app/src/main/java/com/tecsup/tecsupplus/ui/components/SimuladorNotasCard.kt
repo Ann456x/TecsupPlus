@@ -60,8 +60,7 @@ fun SimuladorNotasCard(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            text = "SIMULADOR PONDERADO DEL CICLO",
+                        Text(text = "BOLETA Y SIMULADOR PONDERADO (90% REAL + 10% FINAL)",
                             fontWeight = FontWeight.Bold,
                             fontSize = 11.sp,
                             letterSpacing = 0.6.sp,

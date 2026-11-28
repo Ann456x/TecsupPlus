@@ -1201,6 +1201,26 @@ fun HorarioClasesView(user: UsuarioEntity) {
                                 Spacer(modifier = Modifier.height(6.dp))
                                 Text("${curso.nombre} (${curso.seccion})", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Color(0xFF002B49))
                                 Text("Ubicación: ${curso.aulaDocente} | Docente: ${curso.docenteAsignado}", fontSize = 12.sp, color = Color.DarkGray)
+                                Spacer(modifier = Modifier.height(8.dp))
+                                val ctxCal = LocalContext.current
+                                OutlinedButton(
+                                    onClick = {
+                                        val intentCal = android.content.Intent(android.content.Intent.ACTION_INSERT).apply {
+                                            data = android.provider.CalendarContract.Events.CONTENT_URI
+                                            putExtra(android.provider.CalendarContract.Events.TITLE, "Clase Tecsup: ${curso.nombre}")
+                                            putExtra(android.provider.CalendarContract.Events.EVENT_LOCATION, "Tecsup Arequipa - ${curso.aulaDocente}")
+                                            putExtra(android.provider.CalendarContract.Events.DESCRIPTION, "Docente: ${curso.docenteAsignado} | Horario: ${curso.diaClase} ${curso.horaClase}")
+                                        }
+                                        ctxCal.startActivity(intentCal)
+                                    },
+                                    shape = RoundedCornerShape(8.dp),
+                                    modifier = Modifier.height(32.dp),
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp)
+                                ) {
+                                    Icon(Icons.Default.DateRange, contentDescription = null, modifier = Modifier.size(14.dp), tint = Color(0xFF0277BD))
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text("Agregar a Google Calendar", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0277BD))
+                                }
                             }
                         }
                     }
@@ -1322,64 +1342,134 @@ fun SituacionActualView(user: UsuarioEntity, onIrACalificaciones: () -> Unit = {
 }
 @Composable
 fun InscripcionCursosView(user: UsuarioEntity) {
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("tecsup_links_grupos", android.content.Context.MODE_PRIVATE) }
     val cursosInscritos = remember(user) { obtenerCursosParaUsuario(user) }
-    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxSize()) {
+    val puedeEditarLink = esAdminGeneral(user) || esProfesorAdmin(user) || esProfesorNormal(user)
+
+    var cursoEditando by remember { mutableStateOf<CursoItem?>(null) }
+    var textoNuevoLink by remember { mutableStateOf("") }
+    var versionLinks by remember { mutableIntStateOf(0) }
+
+    if (cursoEditando != null) {
+        AlertDialog(
+            onDismissRequest = { cursoEditando = null },
+            title = { Text("Editar Enlace del Grupo", fontWeight = FontWeight.Bold, fontSize = 16.sp) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Curso: ${cursoEditando!!.nombre}", fontSize = 12.sp, color = Color.Gray)
+                    OutlinedTextField(
+                        value = textoNuevoLink,
+                        onValueChange = { textoNuevoLink = it },
+                        label = { Text("URL de WhatsApp / Teams", fontSize = 12.sp) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        val limpio = textoNuevoLink.trim()
+                        if (limpio.isNotEmpty()) {
+                            prefs.edit().putString("link_${cursoEditando!!.codigo}", limpio).apply()
+                            versionLinks++
+                            android.widget.Toast.makeText(context, "Enlace actualizado", android.widget.Toast.LENGTH_SHORT).show()
+                        }
+                        cursoEditando = null
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0277BD))
+                ) { Text("Guardar Enlace", color = Color.White) }
+            },
+            dismissButton = {
+                TextButton(onClick = { cursoEditando = null }) { Text("Cancelar") }
+            }
+        )
+    }
+
+    LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxSize()) {
         item {
-            Text(if (esProfesorNormal(user)) "Mi Curso y Enlace de Comunicación" else "Cursos y Enlaces a Grupos de WhatsApp", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Color(0xFF0277BD))
-            Text("Haz clic en 'Grupo' para unirte al chat oficial del curso.", fontSize = 11.sp, color = Color.Gray)
-            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = if (puedeEditarLink) "Gestión de Grupos y Enlaces Oficiales" else "Cursos y Enlaces a Grupos de WhatsApp",
+                fontWeight = FontWeight.Bold,
+                fontSize = 16.sp,
+                color = Color(0xFF0277BD)
+            )
+            Text(
+                text = if (puedeEditarLink) "Puedes abrir o editar el enlace oficial de comunicación para tus alumnos." else "Haz clic en 'Grupo' para unirte al chat oficial del curso.",
+                fontSize = 11.sp,
+                color = Color.Gray
+            )
+            Spacer(modifier = Modifier.height(6.dp))
         }
-        items(cursosInscritos) { item ->
-            Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+        items(cursosInscritos, key = { "${it.codigo}_$versionLinks" }) { item ->
+            val enlaceActual = prefs.getString("link_${item.codigo}", item.enlaceWhatsapp) ?: item.enlaceWhatsapp
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = Color.White),
+                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                shape = RoundedCornerShape(14.dp)
+            ) {
                 Column(modifier = Modifier.padding(14.dp)) {
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Text(item.nombre, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Color(0xFF0277BD), modifier = Modifier.weight(1f))
-                        Surface(color = Color(0xFFE1F5FE), shape = RoundedCornerShape(4.dp)) {
-                            Text(item.seccion, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0277BD))
+                        Surface(color = Color(0xFFE1F5FE), shape = RoundedCornerShape(6.dp)) {
+                            Text(item.seccion, modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0277BD))
                         }
                     }
                     Spacer(modifier = Modifier.height(4.dp))
                     Text("Código: ${item.codigo} | Docente: ${item.docenteAsignado}", fontSize = 12.sp, color = Color.Gray)
-                    
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Divider(color = Color.LightGray, thickness = 0.5.dp)
-                    Spacer(modifier = Modifier.height(8.dp))
 
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(Color(0xFFE8F5E9), RoundedCornerShape(6.dp))
-                            .padding(horizontal = 10.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
+                    Spacer(modifier = Modifier.height(10.dp))
+                    HorizontalDivider(color = Color(0xFFF1F5F9))
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    Surface(
+                        color = Color(0xFFF0FDF4),
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Surface(
-                                color = Color(0xFF25D366),
-                                shape = CircleShape,
-                                modifier = Modifier.size(24.dp)
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Text("W", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        Row(
+                            modifier = Modifier.padding(10.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f).padding(end = 6.dp)) {
+                                Text("Canal de Comunicación", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = Color(0xFF14532D))
+                                Text(enlaceActual, fontSize = 10.sp, color = Color(0xFF166534), maxLines = 1)
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                if (puedeEditarLink) {
+                                    OutlinedButton(
+                                        onClick = {
+                                            cursoEditando = item
+                                            textoNuevoLink = enlaceActual
+                                        },
+                                        shape = RoundedCornerShape(8.dp),
+                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                                        modifier = Modifier.height(32.dp)
+                                    ) {
+                                        Text("Editar Link", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0277BD))
+                                    }
+                                }
+                                Button(
+                                    onClick = {
+                                        try {
+                                            val urlFinal = if (enlaceActual.startsWith("http")) enlaceActual else "https://$enlaceActual"
+                                            val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(urlFinal))
+                                            context.startActivity(intent)
+                                        } catch (e: Exception) {
+                                            android.widget.Toast.makeText(context, "No se pudo abrir el enlace", android.widget.Toast.LENGTH_SHORT).show()
+                                        }
+                                    },
+                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2E7D32)),
+                                    shape = RoundedCornerShape(8.dp),
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                                    modifier = Modifier.height(32.dp)
+                                ) {
+                                    Text("Grupo", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.White)
                                 }
                             }
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Column {
-                                Text("Canal de Comunicación", fontSize = 11.sp, color = Color.DarkGray, fontWeight = FontWeight.Bold)
-                                Text("Enlace oficial para coordinaciones", fontSize = 10.sp, color = Color.Gray)
-                            }
-                        }
-                        Surface(
-                            color = Color(0xFF2E7D32),
-                            shape = RoundedCornerShape(4.dp)
-                        ) {
-                            Text(
-                                text = "Grupo",
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color.White
-                            )
                         }
                     }
                 }
@@ -1387,7 +1477,6 @@ fun InscripcionCursosView(user: UsuarioEntity) {
         }
     }
 }
-
 @Composable
 fun EncuestasView() {
     Column(modifier = Modifier.fillMaxSize()) {
