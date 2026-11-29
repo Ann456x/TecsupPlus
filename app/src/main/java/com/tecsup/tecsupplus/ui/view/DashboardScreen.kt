@@ -794,13 +794,20 @@ fun CalificacionesView(user: UsuarioEntity) {
 
     val calificacionesCursos = remember(user) { obtenerCalificacionesMemoria(user) }
     val cursosInfoMap = remember { obtenerTodosLosCursosInscritos().associateBy { it.codigo } }
-    val esDocenteOAdmin = esProfesorAdmin(user) || esProfesorNormal(user)
+        val esDocenteOAdmin = esProfesorAdmin(user) || esProfesorNormal(user) || esAdminGeneral(user)
 
     var vistaConsolidado by remember { mutableStateOf(false) }
+    var asistenciasGuardadasMap by remember { mutableStateOf>(emptyMap()) }
+    var mensajeExcelSync by remember { mutableStateOf<String?>(null) }
 
-    // Cargar notas guardadas permanentemente en Room DB al abrir
+    // Estados para Análisis de Rendimiento con Groq IA
+    var analizandoConIA by remember { mutableStateOf(false) }
+    var planEstudioIA by remember { mutableStateOf<String?>(null) }
+
+    // Cargar notas y asistencias guardadas permanentemente en Room DB al abrir
     LaunchedEffect(calificacionesCursos) {
         val guardadas = repo.obtenerMapaNotasGuardadas()
+        asistenciasGuardadasMap = repo.obtenerMapaAsistenciasGuardadas()
         calificacionesCursos.forEach { curso ->
             curso.alumnosCalificaciones.forEach { al ->
                 val clave = "${curso.codigo}|${al.nombreAlumno}"
@@ -818,11 +825,149 @@ fun CalificacionesView(user: UsuarioEntity) {
     var borradorNotas by remember { mutableStateOf(mapOf<String, List<String>>()) }
     var alumnoGuardadoMensaje by remember { mutableStateOf<String?>(null) }
 
+    // Exportar Acta Excel (.csv con BOM UTF-8 para tildes)
+    val exportExcelLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("text/csv")
+    ) { uri ->
+        if (uri != null) {
+            try {
+                val sb = StringBuilder("\uFEFFCODIGO_CURSO;CURSO;ALUMNO;NOTA1;NOTA2;NOTA3;NOTA4;NOTA5;PROMEDIO\n")
+                calificacionesCursos.forEach { curso ->
+                    curso.alumnosCalificaciones.forEach { al ->
+                        sb.append(
+                            "${curso.codigo};${curso.curso};${al.nombreAlumno};" +
+                            "${String.format(java.util.Locale.US, "%.1f", al.nota1)};" +
+                            "${String.format(java.util.Locale.US, "%.1f", al.nota2)};" +
+                            "${String.format(java.util.Locale.US, "%.1f", al.nota3)};" +
+                            "${String.format(java.util.Locale.US, "%.1f", al.nota4)};" +
+                            "${String.format(java.util.Locale.US, "%.1f", al.nota5)};" +
+                            "${String.format(java.util.Locale.US, "%.2f", al.calcularPromedioFinal())}\n"
+                        )
+                    }
+                }
+                context.contentResolver.openOutputStream(uri)?.use { out ->
+                    out.write(sb.toString().toByteArray(Charsets.UTF_8))
+                }
+                mensajeExcelSync = "Acta exportada a Excel (.csv). Modifica las notas y vuelve a importarla."
+            } catch (e: Exception) {
+                mensajeExcelSync = "Error al exportar Excel: ${e.message}"
+            }
+        }
+    }
+
+    // Importar Notas modificadas desde Excel (.csv) y persistir en Room DB
+    val importExcelLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                try {
+                    val lineas = context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.readLines().orEmpty()
+                    var actualizados = 0
+                    val nuevoBorrador = borradorNotas.toMutableMap()
+
+                    lineas.drop(1).forEach { linea ->
+                        val limpio = linea.replace("\uFEFF", "").trim()
+                        if (limpio.isNotBlank()) {
+                            val sep = if (limpio.contains(";")) ";" else ","
+                            val cols = limpio.split(sep).map { it.trim() }
+                            if (cols.size >= 8) {
+                                val codCurso = cols[0]
+                                val nomAlumno = cols[2]
+                                val n1 = cols[3].replace(",", ".").toDoubleOrNull()?.coerceIn(0.0, 20.0)
+                                val n2 = cols[4].replace(",", ".").toDoubleOrNull()?.coerceIn(0.0, 20.0)
+                                val n3 = cols[5].replace(",", ".").toDoubleOrNull()?.coerceIn(0.0, 20.0)
+                                val n4 = cols[6].replace(",", ".").toDoubleOrNull()?.coerceIn(0.0, 20.0)
+                                val n5 = cols[7].replace(",", ".").toDoubleOrNull()?.coerceIn(0.0, 20.0)
+
+                                if (n1 != null && n2 != null && n3 != null && n4 != null && n5 != null) {
+                                    val cursoMatch = calificacionesCursos.firstOrNull { it.codigo.equals(codCurso, ignoreCase = true) }
+                                    val alumnoMatch = cursoMatch?.alumnosCalificaciones?.firstOrNull {
+                                        it.nombreAlumno.equals(nomAlumno, ignoreCase = true) ||
+                                        it.nombreAlumno.contains(nomAlumno, ignoreCase = true) ||
+                                        nomAlumno.contains(it.nombreAlumno, ignoreCase = true)
+                                    }
+                                    if (cursoMatch != null && alumnoMatch != null) {
+                                        alumnoMatch.nota1 = n1
+                                        alumnoMatch.nota2 = n2
+                                        alumnoMatch.nota3 = n3
+                                        alumnoMatch.nota4 = n4
+                                        alumnoMatch.nota5 = n5
+                                        val clave = "${cursoMatch.codigo}|${alumnoMatch.nombreAlumno}"
+                                        nuevoBorrador.remove(clave)
+                                        repo.guardarNotaAlumno(
+                                            com.tecsup.tecsupplus.data.local.RegistroNotaPersistenteEntity(
+                                                clave = clave,
+                                                codigoCurso = cursoMatch.codigo,
+                                                nombreAlumno = alumnoMatch.nombreAlumno,
+                                                nota1 = n1,
+                                                nota2 = n2,
+                                                nota3 = n3,
+                                                nota4 = n4,
+                                                nota5 = n5
+                                            )
+                                        )
+                                        actualizados++
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    borradorNotas = nuevoBorrador
+                    mensajeExcelSync = if (actualizados > 0) {
+                        "Excel sincronizado: $actualizados registro(s) de notas actualizados en el sistema."
+                    } else {
+                        "No se encontraron coincidencias. Usa el formato exportado por el sistema."
+                    }
+                } catch (e: Exception) {
+                    mensajeExcelSync = "Error al leer Excel: ${e.message}"
+                }
+            }
+        }
+    }
+
+    // Cálculo preventivo de Riesgo Académico (< 13.0) y Riesgo de Inasistencias (>= 20% hacia límite 30% Tecsup)
+    val alertasRiesgo = remember(calificacionesCursos, asistenciasGuardadasMap, user) {
+        val listaAlertas = mutableListOf<String>()
+        calificacionesCursos.forEach { curso ->
+            val evaluarAlumnos = if (esDocenteOAdmin) {
+                curso.alumnosCalificaciones.toList()
+            } else {
+                listOfNotNull(
+                    curso.alumnosCalificaciones.firstOrNull {
+                        it.nombreAlumno.equals(user.nombreCompleto, ignoreCase = true) ||
+                        user.nombreCompleto.contains(it.nombreAlumno, ignoreCase = true) ||
+                        it.nombreAlumno.contains(user.nombreCompleto, ignoreCase = true)
+                    } ?: curso.alumnosCalificaciones.firstOrNull()
+                )
+            }
+            evaluarAlumnos.forEach { al ->
+                val pf = al.calcularPromedioFinal()
+                val registrosCurso = asistenciasGuardadasMap.filterKeys {
+                    it.startsWith("${curso.codigo}|") && it.endsWith("|${al.nombreAlumno}")
+                }
+                val totalSesiones = maxOf(6, registrosCurso.size)
+                val faltas = registrosCurso.values.count { it.equals("F", ignoreCase = true) || it.startsWith("Falta", ignoreCase = true) }
+                val pctFaltas = (faltas * 100) / totalSesiones
+
+                if (pf < 13.0 || pctFaltas >= 20) {
+                    val motivo = buildList {
+                        if (pf < 13.0) add("Promedio ${String.format("%.2f", pf)} (< 13.0)")
+                        if (pctFaltas >= 20) add("Inasistencias $pctFaltas% (límite Tecsup 30% DI)")
+                    }.joinToString(" y ")
+                    val etiqueta = if (esDocenteOAdmin) "${al.nombreAlumno} (${curso.curso})" else curso.curso
+                    listaAlertas.add("$etiqueta: $motivo")
+                }
+            }
+        }
+        listaAlertas
+    }
+
     val subtituloNotas = when {
-        esAdminGeneral(user) -> "Vista Administrador General: Visualiza y edita calificaciones de todas las carreras."
-        esProfesorAdmin(user) -> "Vista Profesor Administrador (${user.carrera}): Visualiza todos los cursos y alumnos de tu carrera."
-        esProfesorNormal(user) -> "Vista Docente: Edita las notas de tus alumnos matriculados (0-20) y presiona 'Guardar Notas'."
-        else -> "Consulta tus calificaciones por semana o revisa tu Consolidado Ponderado del ciclo."
+        esAdminGeneral(user) -> "Vista Administrador General: Visualiza, edita o importa desde Excel calificaciones de todas las carreras."
+        esProfesorAdmin(user) -> "Vista Profesor Administrador (${user.carrera}): Visualiza e importa actas Excel de tu carrera."
+        esProfesorNormal(user) -> "Vista Docente: Edita notas manualmente o sincroniza tu acta desde Excel (.csv)."
+        else -> "Consulta tus calificaciones, alertas preventivas y análisis inteligente con IA."
     }
 
     LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxSize()) {
@@ -830,6 +975,129 @@ fun CalificacionesView(user: UsuarioEntity) {
             Text("Calificaciones y Consolidado Académico", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Color(0xFF0277BD))
             Text(subtituloNotas, fontSize = 11.sp, color = Color.Gray)
             Spacer(modifier = Modifier.height(8.dp))
+
+            // Banner Rojo Preventivo (< 13.0 o >= 20% Inasistencias)
+            if (alertasRiesgo.isNotEmpty()) {
+                Card(
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFFFFEBEE))
+                ) {
+                    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            text = if (esDocenteOAdmin) "⚠️ ALERTA PREVENTIVA DE RIESGO ACADÉMICO (${alertasRiesgo.size})"
+                            else "⚠️ ALERTA PREVENTIVA: RIESGO ACADÉMICO / ASISTENCIA",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.sp,
+                            color = Color(0xFFB71C1C)
+                        )
+                        alertasRiesgo.take(4).forEach { alerta ->
+                            Text("• $alerta", fontSize = 11.sp, color = Color(0xFFC62828))
+                        }
+                    }
+                }
+            }
+
+            // Herramientas Excel para Docentes / Admin
+            if (esDocenteOAdmin) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = { exportExcelLauncher.launch("Acta_Notas_Tecsup_${user.username}.csv") },
+                        modifier = Modifier.weight(1f).height(36.dp),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
+                    ) {
+                        Text("Exportar Excel (.csv)", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color(0xFF2E7D32))
+                    }
+                    Button(
+                        onClick = { importExcelLauncher.launch(arrayOf("text/csv", "text/comma-separated-values", "text/*", "*/*")) },
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2E7D32)),
+                        modifier = Modifier.weight(1f).height(36.dp),
+                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
+                    ) {
+                        Text("Subir Excel Modificado", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                    }
+                }
+                if (mensajeExcelSync != null) {
+                    Surface(
+                        color = Color(0xFFE8F5E9),
+                        shape = RoundedCornerShape(8.dp),
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
+                    ) {
+                        Text(
+                            text = mensajeExcelSync!!,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF1B5E20),
+                            modifier = Modifier.padding(10.dp)
+                        )
+                    }
+                }
+            } else {
+                // Botón "Analizar mi rendimiento con IA" (Groq) para Estudiantes
+                Button(
+                    onClick = {
+                        analizandoConIA = true
+                        scope.launch {
+                            val resumenNotas = buildString {
+                                calificacionesCursos.forEach { curso ->
+                                    val al = curso.alumnosCalificaciones.firstOrNull {
+                                        it.nombreAlumno.equals(user.nombreCompleto, ignoreCase = true) ||
+                                        user.nombreCompleto.contains(it.nombreAlumno, ignoreCase = true) ||
+                                        it.nombreAlumno.contains(user.nombreCompleto, ignoreCase = true)
+                                    } ?: curso.alumnosCalificaciones.first()
+                                    val creditos = 4
+                                    appendLine(
+                                        "- Curso: ${curso.curso} (${curso.codigo}) | Créditos: $creditos | " +
+                                        "Notas: N1=${al.nota1}, N2=${al.nota2}, N3=${al.nota3}, N4=${al.nota4}, N5=${al.nota5} | " +
+                                        "Promedio actual: ${String.format("%.2f", al.calcularPromedioFinal())}"
+                                    )
+                                }
+                            }
+                            val prompt = """
+                                Analiza mis notas reales del ciclo actual en Tecsup Arequipa (nota mínima aprobatoria: 13.0) y ármame un plan de estudio concreto y accionable, priorizando los cursos con mayor peso en créditos donde estoy más ajustado o debajo de 13.0.
+                                Mis calificaciones actuales son:
+                                $resumenNotas
+                            """.trimIndent()
+                            val res = repo.consultarAsistenteIA(prompt, user.rol, user.carrera, resumenNotas)
+                            planEstudioIA = res.getOrElse { "No se pudo conectar con Groq IA: ${it.message}" }
+                            analizandoConIA = false
+                        }
+                    },
+                    enabled = !analizandoConIA,
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF002B49)),
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp).height(40.dp)
+                ) {
+                    Text(
+                        text = if (analizandoConIA) "Analizando rendimiento con Groq IA..." else "✨ Analizar mi rendimiento con IA",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFFFFD54F)
+                    )
+                }
+
+                if (planEstudioIA != null) {
+                    Card(
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                        colors = CardDefaults.cardColors(containerColor = Color(0xFFE3F2FD))
+                    ) {
+                        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text("Plan de Estudio Personalizado (Groq IA)", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = Color(0xFF0277BD))
+                                TextButton(onClick = { planEstudioIA = null }, contentPadding = PaddingValues(0.dp)) {
+                                    Text("Cerrar", fontSize = 11.sp, color = Color.Gray)
+                                }
+                            }
+                            Text(planEstudioIA!!, fontSize = 11.sp, color = Color(0xFF102027), lineHeight = 15.sp)
+                        }
+                    }
+                }
+            }
 
             // Selector Detalle por Curso vs Consolidado General
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
