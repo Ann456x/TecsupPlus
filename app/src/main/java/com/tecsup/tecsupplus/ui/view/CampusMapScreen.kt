@@ -487,13 +487,13 @@ fun CampusMapScreen(
                             modifier = Modifier.padding(bottom = 6.dp)
                         )
 
-                        val colorPiso1 = Color(0xFF1565C0)
-                        val colorPiso2 = Color(0xFF2E7D32)
+                                                val colorPiso1 = Color(0xFF1976D2)
+                        val colorPiso2 = Color(0xFF438D5B)
                         val colorPiso3 = Color(0xFF455A64)
-                        val colorPiso4 = Color(0xFFB0BEC5)
-                        val colorVerdeCampus = Color(0xFF5FB47E)
+                        val colorPiso4 = Color(0xFFC5B99E)
+                        val colorVerdeCampus = Color(0xFF69BC83)
                         val colorAsfalto = Color(0xFF2B3035)
-                        val colorVereda = Color(0xFFD0D5DD)
+                        val colorVereda = Color(0xFFD5D9DF)
 
                         val paintTexto = remember {
                             android.graphics.Paint().apply {
@@ -515,8 +515,8 @@ fun CampusMapScreen(
                         Canvas(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(460.dp)
-                                .background(Color(0xFFE9EEF2), RoundedCornerShape(10.dp))
+                                .height(540.dp)
+                                .background(Color(0xFFE7ECEF), RoundedCornerShape(12.dp))
                                 .pointerInput(Unit) {
                                     detectTapGestures { tapOffset ->
                                         mapViewModel.seleccionarSectorPorToque(
@@ -529,129 +529,209 @@ fun CampusMapScreen(
                             val w = size.width
                             val h = size.height
 
+                            // 1. Silueta exacta del campus Tecsup Arequipa
                             val campusPath = Path().apply {
-                                moveTo(w * 0.03f, h * 0.22f); lineTo(w * 0.25f, h * 0.17f); lineTo(w * 0.30f, h * 0.22f)
-                                lineTo(w * 0.42f, h * 0.19f); lineTo(w * 0.86f, h * 0.19f); lineTo(w * 0.88f, h * 0.58f)
-                                lineTo(w * 0.84f, h * 0.61f); lineTo(w * 0.85f, h * 0.86f); lineTo(w * 0.80f, h * 0.92f)
-                                lineTo(w * 0.45f, h * 0.96f); lineTo(w * 0.32f, h * 0.96f); lineTo(w * 0.27f, h * 0.88f)
-                                lineTo(w * 0.18f, h * 0.87f); lineTo(w * 0.14f, h * 0.56f); close()
+                                moveTo(w * 0.06f, h * 0.25f)
+                                lineTo(w * 0.30f, h * 0.21f)
+                                lineTo(w * 0.34f, h * 0.25f)
+                                lineTo(w * 0.45f, h * 0.22f)
+                                lineTo(w * 0.80f, h * 0.22f)
+                                lineTo(w * 0.85f, h * 0.30f)
+                                lineTo(w * 0.87f, h * 0.59f)
+                                lineTo(w * 0.81f, h * 0.61f)
+                                lineTo(w * 0.82f, h * 0.84f)
+                                lineTo(w * 0.86f, h * 0.89f)
+                                lineTo(w * 0.80f, h * 0.93f)
+                                lineTo(w * 0.41f, h * 0.94f)
+                                lineTo(w * 0.39f, h * 0.89f)
+                                lineTo(w * 0.24f, h * 0.90f)
+                                lineTo(w * 0.21f, h * 0.56f)
+                                lineTo(w * 0.19f, h * 0.39f)
+                                close()
                             }
                             drawPath(campusPath, colorVerdeCampus)
-                            drawPath(campusPath, Color(0xFF2E4035), style = Stroke(width = 3f))
+                            drawPath(campusPath, Color(0xFF26382D), style = Stroke(width = 3f))
 
-                            drawRect(colorAsfalto, Offset(w * 0.19f, h * 0.53f), Size(w * 0.13f, h * 0.34f))
-                            drawRect(colorAsfalto, Offset(w * 0.33f, h * 0.29f), Size(w * 0.49f, h * 0.03f))
-                            drawRect(colorAsfalto, Offset(w * 0.32f, h * 0.57f), Size(w * 0.50f, h * 0.03f))
-                            drawRect(colorVereda, Offset(w * 0.33f, h * 0.60f), Size(w * 0.46f, h * 0.28f))
-
-                            for (row in 0..5) {
-                                val cy = h * (0.59f + row * 0.043f)
-                                drawRoundRect(Color(0xFFFFD54F), Offset(w * 0.28f, cy), Size(w * 0.025f, h * 0.022f), CornerRadius(3f, 3f))
+                            // 2. Red vial interna asfaltada (anillo perimetral + estacionamiento + ingresos)
+                            val anilloVial = Path().apply {
+                                moveTo(w * 0.36f, h * 0.33f)
+                                lineTo(w * 0.36f, h * 0.58f)
+                                lineTo(w * 0.80f, h * 0.58f)
+                                lineTo(w * 0.83f, h * 0.32f)
+                                lineTo(w * 0.78f, h * 0.29f)
+                                lineTo(w * 0.40f, h * 0.29f)
+                                close()
                             }
-                            paintTexto.textSize = 18f
-                            rotate(-90f, Offset(w * 0.22f, h * 0.72f)) {
-                                drawContext.canvas.nativeCanvas.drawText("ESTACIONAMIENTO", w * 0.22f, h * 0.72f, paintTexto)
+                            drawPath(anilloVial, colorAsfalto, style = Stroke(width = w * 0.032f))
+
+                            // Avenida Estacionamiento (izquierda) + Ingreso 2
+                            drawRect(colorAsfalto, Offset(w * 0.25f, h * 0.54f), Size(w * 0.09f, h * 0.32f))
+                            drawRect(colorAsfalto, Offset(w * 0.24f, h * 0.84f), Size(w * 0.16f, h * 0.032f))
+                            // Acceso Ingreso 1 (abajo derecha)
+                            drawLine(colorAsfalto, Offset(w * 0.76f, h * 0.83f), Offset(w * 0.83f, h * 0.90f), strokeWidth = w * 0.034f)
+
+                            // Patios interiores grises (veredas y plaza central)
+                            drawRect(colorVereda, Offset(w * 0.38f, h * 0.31f), Size(w * 0.42f, h * 0.25f))
+                            drawRect(colorVereda, Offset(w * 0.38f, h * 0.60f), Size(w * 0.39f, h * 0.25f))
+
+                            // Autos en estacionamiento (izquierda)
+                            for (row in 0..6) {
+                                val cy = h * (0.58f + row * 0.036f)
+                                val colAuto = if (row % 2 == 0) Color(0xFFFFD54F) else Color(0xFFEF5350)
+                                drawRoundRect(colAuto, Offset(w * 0.345f, cy), Size(w * 0.024f, h * 0.018f), CornerRadius(3f, 3f))
+                            }
+                            paintTexto.textSize = 16f
+                            rotate(-90f, Offset(w * 0.295f, h * 0.70f)) {
+                                drawContext.canvas.nativeCanvas.drawText("ESTACIONAMIENTO", w * 0.295f, h * 0.70f, paintTexto)
                             }
 
-                            drawRect(Color(0xFFD88C3A), Offset(w * 0.16f, h * 0.41f), Size(w * 0.11f, h * 0.05f))
-                            drawRect(Color.White, Offset(w * 0.16f, h * 0.41f), Size(w * 0.11f, h * 0.05f), style = Stroke(1.5f))
-                            drawRect(Color(0xFF3E9B56), Offset(w * 0.16f, h * 0.465f), Size(w * 0.11f, h * 0.055f))
-                            drawRect(Color.White, Offset(w * 0.16f, h * 0.465f), Size(w * 0.11f, h * 0.055f), style = Stroke(1.5f))
+                            // 3. Canchas deportivas (Fulbito amarilla y Grass verde)
+                            drawRect(Color(0xFFD99B38), Offset(w * 0.21f, h * 0.41f), Size(w * 0.11f, h * 0.052f))
+                            drawRect(Color.White, Offset(w * 0.21f, h * 0.41f), Size(w * 0.11f, h * 0.052f), style = Stroke(1.5f))
+                            drawCircle(Color.White, radius = 6f, center = Offset(w * 0.265f, h * 0.436f), style = Stroke(1.2f))
 
-                            rotate(-22f, Offset(w * 0.16f, h * 0.29f)) {
-                                drawRect(colorPiso1, Offset(w * 0.07f, h * 0.22f), Size(w * 0.16f, h * 0.045f))
-                                paintTexto.textSize = 18f
-                                drawContext.canvas.nativeCanvas.drawText("AUDITORIO", w * 0.15f, h * 0.25f, paintTexto)
+                            drawRect(Color(0xFF47A464), Offset(w * 0.21f, h * 0.468f), Size(w * 0.11f, h * 0.056f))
+                            drawRect(Color.White, Offset(w * 0.21f, h * 0.468f), Size(w * 0.11f, h * 0.056f), style = Stroke(1.5f))
+                            drawCircle(Color.White, radius = 7f, center = Offset(w * 0.265f, h * 0.496f), style = Stroke(1.2f))
+
+                            // 4. Pabellón R y Auditorio (en diagonal arriba izquierda)
+                            rotate(-22f, Offset(w * 0.18f, h * 0.30f)) {
+                                drawRect(colorPiso1, Offset(w * 0.09f, h * 0.23f), Size(w * 0.16f, h * 0.042f))
+                                paintTexto.textSize = 15f
+                                drawContext.canvas.nativeCanvas.drawText("AUDITORIO", w * 0.17f, h * 0.256f, paintTexto)
                                 val aulasR = listOf("R5", "R6", "R4", "R1", "R3", "R2")
                                 aulasR.forEachIndexed { idx, cod ->
                                     val col = idx % 2; val fila = idx / 2
-                                    val bx = w * (0.07f + col * 0.082f); val by = h * (0.27f + fila * 0.036f)
-                                    drawRect(colorPiso1, Offset(bx, by), Size(w * 0.078f, h * 0.032f))
-                                    paintTexto.textSize = 16f
-                                    drawContext.canvas.nativeCanvas.drawText(cod, bx + w * 0.039f, by + h * 0.022f, paintTexto)
+                                    val bx = w * (0.09f + col * 0.082f); val by = h * (0.276f + fila * 0.032f)
+                                    drawRect(colorPiso1, Offset(bx, by), Size(w * 0.078f, h * 0.028f))
+                                    paintTexto.textSize = 14f
+                                    drawContext.canvas.nativeCanvas.drawText(cod, bx + w * 0.039f, by + h * 0.020f, paintTexto)
                                 }
                             }
 
-                            drawRect(Color(0xFF1E88E5), Offset(w * 0.29f, h * 0.21f), Size(w * 0.12f, h * 0.055f))
-                            paintTexto.textSize = 16f
-                            drawContext.canvas.nativeCanvas.drawText("CAFETERÍA", w * 0.35f, h * 0.235f, paintTexto)
+                            // 5. Cafetería (8.2) y Franja Superior (E9, E10, FAB LAB, M9, M10, M11)
+                            drawRect(Color(0xFF2196F3), Offset(w * 0.33f, h * 0.23f), Size(w * 0.11f, h * 0.045f))
+                            paintTexto.textSize = 14f
+                            drawContext.canvas.nativeCanvas.drawText("CAFETERÍA", w * 0.385f, h * 0.256f, paintTexto)
 
                             listOf("E9", "E10", "FAB LAB", "M9", "M10", "M11").forEachIndexed { idx, nom ->
-                                val bx = w * (0.44f + idx * 0.068f)
-                                drawRect(colorPiso1, Offset(bx, h * 0.21f), Size(w * 0.064f, h * 0.06f))
-                                paintTexto.textSize = 15f
-                                drawContext.canvas.nativeCanvas.drawText(nom, bx + w * 0.032f, h * 0.245f, paintTexto)
+                                val bx = w * (0.46f + idx * 0.056f)
+                                drawRect(colorPiso1, Offset(bx, h * 0.228f), Size(w * 0.053f, h * 0.052f))
+                                paintTexto.textSize = 13f
+                                drawContext.canvas.nativeCanvas.drawText(nom, bx + w * 0.026f, h * 0.258f, paintTexto)
                             }
 
-                            drawRect(colorPiso1, Offset(w * 0.70f, h * 0.32f), Size(w * 0.13f, h * 0.09f))
-                            paintTexto.textSize = 16f
-                            drawContext.canvas.nativeCanvas.drawText("M8 / THINK BIG", w * 0.765f, h * 0.37f, paintTexto)
-                            drawRect(colorPiso1, Offset(w * 0.78f, h * 0.42f), Size(w * 0.07f, h * 0.08f))
-                            drawContext.canvas.nativeCanvas.drawText("M4/M3", w * 0.815f, h * 0.465f, paintTexto)
-                            drawRect(colorPiso1, Offset(w * 0.69f, h * 0.50f), Size(w * 0.13f, h * 0.075f))
-                            drawContext.canvas.nativeCanvas.drawText("M1-M13 / MEC", w * 0.755f, h * 0.545f, paintTexto)
+                            // 6. Pabellón M (Derecha: M8 THINK BIG, M7, M5, M6, M4, M3/Miller/M14, M1/M13/M2/M12)
+                            drawRect(colorPiso1, Offset(w * 0.67f, h * 0.32f), Size(w * 0.12f, h * 0.085f))
+                            paintTexto.textSize = 14f
+                            drawContext.canvas.nativeCanvas.drawText("M8 / M7", w * 0.73f, h * 0.355f, paintTexto)
+                            paintTexto.textSize = 12f
+                            drawContext.canvas.nativeCanvas.drawText("THINK BIG", w * 0.73f, h * 0.385f, paintTexto)
 
+                            drawRect(colorPiso1, Offset(w * 0.67f, h * 0.41f), Size(w * 0.12f, h * 0.032f))
+                            paintTexto.textSize = 13f
+                            drawContext.canvas.nativeCanvas.drawText("M5        M6", w * 0.73f, h * 0.431f, paintTexto)
+
+                            drawRect(colorPiso1, Offset(w * 0.74f, h * 0.445f), Size(w * 0.06f, h * 0.075f))
+                            drawContext.canvas.nativeCanvas.drawText("M4 / M3", w * 0.77f, h * 0.486f, paintTexto)
+                            drawRect(colorPiso1, Offset(w * 0.803f, h * 0.475f), Size(w * 0.035f, h * 0.055f))
+
+                            drawRect(colorPiso1, Offset(w * 0.67f, h * 0.515f), Size(w * 0.11f, h * 0.058f))
+                            drawContext.canvas.nativeCanvas.drawText("M1-M13 / M12", w * 0.725f, h * 0.548f, paintTexto)
+
+                            // 7. Pabellón E (Izquierda del anillo central: E8..E1)
                             listOf("E8", "E7", "E6", "E5", "E4", "E3B", "E3A", "E2", "E1").forEachIndexed { idx, cod ->
-                                val bx = if (idx < 2) w * 0.44f else w * 0.35f
-                                val by = if (idx < 2) h * (0.33f + idx * 0.032f) else h * (0.37f + (idx - 2) * 0.027f)
-                                drawRect(colorPiso1, Offset(bx, by), Size(w * 0.075f, h * 0.024f))
-                                paintTexto.textSize = 15f
-                                drawContext.canvas.nativeCanvas.drawText(cod, bx + w * 0.037f, by + h * 0.018f, paintTexto)
+                                val bx = if (idx < 2) w * 0.47f else w * 0.40f
+                                val by = if (idx < 2) h * (0.33f + idx * 0.028f) else h * (0.365f + (idx - 2) * 0.025f)
+                                drawRect(colorPiso1, Offset(bx, by), Size(w * 0.062f, h * 0.022f))
+                                paintTexto.textSize = 13f
+                                drawContext.canvas.nativeCanvas.drawText(cod, bx + w * 0.031f, by + h * 0.016f, paintTexto)
                             }
 
-                            drawRect(colorPiso1, Offset(w * 0.51f, h * 0.40f), Size(w * 0.11f, h * 0.10f))
-                            paintTexto.textSize = 16f
-                            drawContext.canvas.nativeCanvas.drawText("G1 - G11", w * 0.565f, h * 0.455f, paintTexto)
-                            drawRect(colorPiso1, Offset(w * 0.42f, h * 0.52f), Size(w * 0.19f, h * 0.045f))
-                            drawContext.canvas.nativeCanvas.drawText("C1 - C6 (PAB. C)", w * 0.515f, h * 0.548f, paintTexto)
-                            drawRect(colorPiso1, Offset(w * 0.14f, h * 0.53f), Size(w * 0.045f, h * 0.05f))
-
-                            drawRect(Color.White, Offset(w * 0.35f, h * 0.61f), Size(w * 0.24f, h * 0.055f))
-                            drawRect(Color.Black, Offset(w * 0.35f, h * 0.61f), Size(w * 0.24f, h * 0.055f), style = Stroke(1.5f))
-                            paintOscuro.textSize = 14f
-                            drawContext.canvas.nativeCanvas.drawText("PLAZA CENTRAL", w * 0.47f, h * 0.642f, paintOscuro)
-
-                            drawRect(colorPiso1, Offset(w * 0.38f, h * 0.68f), Size(w * 0.14f, h * 0.035f))
+                            // 8. Pabellón G (Centro: G1 - G11) y Pabellón C (C1 - C6)
+                            drawRect(colorPiso1, Offset(w * 0.53f, h * 0.40f), Size(w * 0.095f, h * 0.105f))
                             paintTexto.textSize = 14f
-                            drawContext.canvas.nativeCanvas.drawText("D3 / TÓPICO", w * 0.45f, h * 0.703f, paintTexto)
-                            drawRect(colorPiso1, Offset(w * 0.39f, h * 0.74f), Size(w * 0.15f, h * 0.048f))
-                            drawContext.canvas.nativeCanvas.drawText("COMEDOR", w * 0.465f, h * 0.77f, paintTexto)
+                            drawContext.canvas.nativeCanvas.drawText("G1 - G11", w * 0.577f, h * 0.456f, paintTexto)
 
-                            drawCircle(Color(0xFFB0BEC5), radius = w * 0.055f, center = Offset(w * 0.62f, h * 0.75f))
-                            drawCircle(Color(0xFF546E7A), radius = w * 0.055f, center = Offset(w * 0.62f, h * 0.75f), style = Stroke(2f))
+                            drawRect(colorPiso1, Offset(w * 0.46f, h * 0.525f), Size(w * 0.15f, h * 0.038f))
+                            paintTexto.textSize = 13f
+                            drawContext.canvas.nativeCanvas.drawText("C1 - C6", w * 0.535f, h * 0.549f, paintTexto)
 
-                            drawRect(colorPiso1, Offset(w * 0.68f, h * 0.61f), Size(w * 0.032f, h * 0.17f))
-                            drawRect(colorPiso2, Offset(w * 0.715f, h * 0.61f), Size(w * 0.032f, h * 0.17f))
-                            drawRect(colorPiso3, Offset(w * 0.75f, h * 0.61f), Size(w * 0.032f, h * 0.17f))
-                            paintTexto.textSize = 15f
-                            drawContext.canvas.nativeCanvas.drawText("PAB. A", w * 0.73f, h * 0.70f, paintTexto)
+                            // Sector 5 Logística (debajo de cancha verde)
+                            drawRect(colorPiso1, Offset(w * 0.22f, h * 0.53f), Size(w * 0.07f, h * 0.024f))
 
-                            drawRect(colorPiso1, Offset(w * 0.34f, h * 0.82f), Size(w * 0.055f, h * 0.11f))
-                            drawRect(colorPiso2, Offset(w * 0.42f, h * 0.82f), Size(w * 0.04f, h * 0.11f))
-                            drawRect(colorPiso1, Offset(w * 0.465f, h * 0.82f), Size(w * 0.04f, h * 0.11f))
-                            drawRect(colorPiso3, Offset(w * 0.51f, h * 0.82f), Size(w * 0.04f, h * 0.11f))
-                            drawContext.canvas.nativeCanvas.drawText("PAB. B", w * 0.485f, h * 0.88f, paintTexto)
+                            // 9. Plaza Central ("UD. SE ENCUENTRA AQUÍ") + Flecha guía curva
+                            drawRect(Color.White, Offset(w * 0.41f, h * 0.61f), Size(w * 0.20f, h * 0.052f))
+                            drawRect(Color.Black, Offset(w * 0.41f, h * 0.61f), Size(w * 0.20f, h * 0.052f), style = Stroke(1.5f))
+                            paintOscuro.textSize = 12f
+                            drawContext.canvas.nativeCanvas.drawText("UD. SE ENCUENTRA AQUÍ", w * 0.51f, h * 0.634f, paintOscuro)
+                            paintOscuro.textSize = 10f
+                            drawContext.canvas.nativeCanvas.drawText("PLAZA CENTRAL", w * 0.51f, h * 0.652f, paintOscuro)
 
-                            drawRect(colorPiso2, Offset(w * 0.58f, h * 0.87f), Size(w * 0.21f, h * 0.045f))
-                            paintTexto.textSize = 14f
-                            drawContext.canvas.nativeCanvas.drawText("ADMIN / TESORERÍA", w * 0.685f, h * 0.898f, paintTexto)
+                            val flechaGuia = Path().apply {
+                                moveTo(w * 0.55f, h * 0.61f)
+                                quadraticBezierTo(w * 0.57f, h * 0.57f, w * 0.65f, h * 0.585f)
+                            }
+                            drawPath(flechaGuia, Color(0xFFD84315), style = Stroke(width = 5f))
 
-                            paintOscuro.textSize = 15f
-                            drawContext.canvas.nativeCanvas.drawText("INGRESO 2", w * 0.24f, h * 0.85f, paintOscuro)
-                            drawContext.canvas.nativeCanvas.drawText("ENTRADA (INGRESO 1)", w * 0.84f, h * 0.94f, paintOscuro)
+                            // 10. Aulas D / Tópico (4) y Comedor (8.1)
+                            drawRect(colorPiso1, Offset(w * 0.45f, h * 0.675f), Size(w * 0.11f, h * 0.028f))
+                            paintTexto.textSize = 12f
+                            drawContext.canvas.nativeCanvas.drawText("D3 / TÓPICO", w * 0.505f, h * 0.694f, paintTexto)
 
+                            drawRect(colorPiso2, Offset(w * 0.43f, h * 0.725f), Size(w * 0.045f, h * 0.045f))
+                            drawRect(colorPiso1, Offset(w * 0.48f, h * 0.725f), Size(w * 0.085f, h * 0.045f))
+                            paintTexto.textSize = 13f
+                            drawContext.canvas.nativeCanvas.drawText("Comedor", w * 0.522f, h * 0.752f, paintTexto)
+
+                            // 11. Rotonda Circular Central
+                            drawCircle(Color(0xFFB0BEC5), radius = w * 0.052f, center = Offset(w * 0.63f, h * 0.74f))
+                            drawCircle(Color(0xFF455A64), radius = w * 0.052f, center = Offset(w * 0.63f, h * 0.74f), style = Stroke(2f))
+                            drawCircle(Color(0xFF78909C), radius = w * 0.018f, center = Offset(w * 0.63f, h * 0.74f))
+
+                            // 12. Pabellón A (9) con sus 3 pisos verticales (A101-A114, A201-A214, A301-A314)
+                            drawRect(colorPiso1, Offset(w * 0.685f, h * 0.605f), Size(w * 0.026f, h * 0.185f))
+                            drawRect(colorPiso2, Offset(w * 0.714f, h * 0.605f), Size(w * 0.026f, h * 0.185f))
+                            drawRect(colorPiso3, Offset(w * 0.743f, h * 0.605f), Size(w * 0.026f, h * 0.185f))
+                            paintTexto.textSize = 13f
+                            drawContext.canvas.nativeCanvas.drawText("PAB. A", w * 0.727f, h * 0.70f, paintTexto)
+
+                            // 13. Pabellón F (20) y Pabellón B (10) abajo izquierda
+                            drawRect(colorPiso1, Offset(w * 0.395f, h * 0.805f), Size(w * 0.042f, h * 0.11f))
+                            paintTexto.textSize = 11f
+                            drawContext.canvas.nativeCanvas.drawText("PAB. F", w * 0.416f, h * 0.865f, paintTexto)
+
+                            drawRect(colorPiso2, Offset(w * 0.465f, h * 0.805f), Size(w * 0.032f, h * 0.105f))
+                            drawRect(colorPiso1, Offset(w * 0.502f, h * 0.805f), Size(w * 0.032f, h * 0.105f))
+                            drawRect(colorPiso3, Offset(w * 0.538f, h * 0.805f), Size(w * 0.032f, h * 0.105f))
+                            paintTexto.textSize = 13f
+                            drawContext.canvas.nativeCanvas.drawText("PAB. B", w * 0.518f, h * 0.865f, paintTexto)
+
+                            // 14. Edificio Administrativo (1, 2, 3) abajo derecha
+                            drawRect(colorPiso2, Offset(w * 0.60f, h * 0.86f), Size(w * 0.17f, h * 0.036f))
+                            paintTexto.textSize = 12f
+                            drawContext.canvas.nativeCanvas.drawText("OF. ADMINISTRATIVAS", w * 0.685f, h * 0.883f, paintTexto)
+
+                            // Etiquetas Ingreso 1 e Ingreso 2
+                            paintOscuro.textSize = 13f
+                            drawContext.canvas.nativeCanvas.drawText("INGRESO 2", w * 0.29f, h * 0.835f, paintOscuro)
+                            drawContext.canvas.nativeCanvas.drawText("INGRESO 1", w * 0.87f, h * 0.925f, paintOscuro)
+
+                            // 15. Leyenda oficial de pisos (abajo izquierda)
                             listOf(
                                 "PRIMER PISO" to colorPiso1,
                                 "SEGUNDO PISO" to colorPiso2,
                                 "TERCER PISO" to colorPiso3,
                                 "CUARTO PISO" to colorPiso4
                             ).forEachIndexed { idx, (labelPiso, colPiso) ->
-                                val ly = h * (0.88f + idx * 0.026f)
-                                drawRect(colPiso, Offset(w * 0.03f, ly), Size(w * 0.16f, h * 0.022f))
-                                paintTexto.textSize = 13f
-                                drawContext.canvas.nativeCanvas.drawText(labelPiso, w * 0.11f, ly + h * 0.017f, paintTexto)
+                                val ly = h * (0.875f + idx * 0.025f)
+                                drawRect(colPiso, Offset(w * 0.04f, ly), Size(w * 0.17f, h * 0.021f))
+                                drawRect(Color(0xFF37474F), Offset(w * 0.04f, ly), Size(w * 0.17f, h * 0.021f), style = Stroke(1f))
+                                paintTexto.textSize = 12f
+                                drawContext.canvas.nativeCanvas.drawText(labelPiso, w * 0.125f, ly + h * 0.016f, paintTexto)
                             }
 
+                            // 16. Ruta punteada desde Ingreso 1 o GPS hacia el sector seleccionado
                             val origenUsuario = if (uiState.gpsActivo) {
                                 val lat = uiState.latitudGps; val lon = uiState.longitudGps
                                 if (lat != null && lon != null && abs(lat - mapViewModel.tecsupLat) < 1.0) {
@@ -659,26 +739,27 @@ fun CampusMapScreen(
                                     val dy = ((mapViewModel.tecsupLat - lat) * 180.0).toFloat().coerceIn(-0.22f, 0.22f)
                                     Offset(w * (0.55f + dx), h * (0.63f + dy))
                                 } else Offset(w * 0.55f, h * 0.63f)
-                            } else Offset(w * 0.84f, h * 0.91f)
+                            } else Offset(w * 0.82f, h * 0.89f)
 
                             val destinoSector = Offset(w * uiState.sectorSeleccionado.rx, h * uiState.sectorSeleccionado.ry)
                             drawLine(
                                 color = Color(0xFFD50000),
                                 start = origenUsuario,
                                 end = destinoSector,
-                                strokeWidth = 6f,
+                                strokeWidth = 5.5f,
                                 pathEffect = PathEffect.dashPathEffect(floatArrayOf(14f, 10f), 0f)
                             )
-                            drawCircle(if (uiState.gpsActivo) Color(0xFF00B0FF) else Color(0xFFD50000), radius = 14f, center = origenUsuario)
-                            drawCircle(Color.White, radius = 6f, center = origenUsuario)
+                            drawCircle(if (uiState.gpsActivo) Color(0xFF00B0FF) else Color(0xFFD50000), radius = 13f, center = origenUsuario)
+                            drawCircle(Color.White, radius = 5.5f, center = origenUsuario)
 
+                            // 17. Pines circulares amarillos numerados (1 al 20 + 8.1 y 8.2)
                             sectoresOficialesTecsup.forEach { sec ->
                                 val cx = w * sec.rx; val cy = h * sec.ry
                                 val esSel = sec.numero == uiState.sectorSeleccionado.numero
-                                val radio = if (esSel) 22f else 15f
-                                drawCircle(if (esSel) Color(0xFFFF6D00) else Color(0xFFFBC02D), radius = radio, center = Offset(cx, cy))
-                                drawCircle(if (esSel) Color.White else Color(0xFF212121), radius = radio, center = Offset(cx, cy), style = Stroke(if (esSel) 3.5f else 2f))
-                                paintOscuro.textSize = if (esSel) 18f else 15f
+                                val radio = if (esSel) 20f else 14f
+                                drawCircle(if (esSel) Color(0xFFFF6D00) else Color(0xFFD4E157), radius = radio, center = Offset(cx, cy))
+                                drawCircle(if (esSel) Color.White else Color(0xFF212121), radius = radio, center = Offset(cx, cy), style = Stroke(if (esSel) 3f else 1.8f))
+                                paintOscuro.textSize = if (esSel) 17f else 14f
                                 drawContext.canvas.nativeCanvas.drawText(sec.numero, cx, cy + 5f, paintOscuro)
                             }
                         }

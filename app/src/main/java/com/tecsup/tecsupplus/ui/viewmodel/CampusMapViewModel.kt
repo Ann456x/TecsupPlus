@@ -49,27 +49,27 @@ data class CampusMapUiState(
 )
 
 val sectoresOficialesTecsup = listOf(
-    SectorCampusInfo("1", "Edificio Administrativo", "Promoción y Desarrollo Empresarial, Atención al cliente, Oficina Crédito y Cobranza, Tesorería", 0.77f, 0.87f),
-    SectorCampusInfo("2", "Dirección General", "Dirección General, Oficinas Administrativas, Contabilidad", 0.67f, 0.88f),
-    SectorCampusInfo("3", "Oficina de Consultoría", "Oficina de Consultoría Empresarial y Proyectos", 0.59f, 0.90f),
-    SectorCampusInfo("4", "Aulas D / Tópico", "Aulas D1 Conversa y Psicología, CDP, D2 Aula Lototo, D4 Tópico y Lactario", 0.37f, 0.71f),
-    SectorCampusInfo("5", "Logística / Sub Estación", "Oficina de Logística, Sub Estación Eléctrica, Depósito General", 0.16f, 0.56f),
-    SectorCampusInfo("6", "Pabellón R", "Aulas R1 - R6 (Dpto. Estudios Generales)", 0.14f, 0.34f),
-    SectorCampusInfo("7", "Auditorio Principal", "Auditorio Principal Tecsup Arequipa", 0.13f, 0.24f),
-    SectorCampusInfo("8.1", "Comedor Institucional", "Comedor Central (Dpto. Estudios Generales, Minería y Procesos Químico-Metalúrgicos)", 0.44f, 0.76f),
-    SectorCampusInfo("8.2", "Cafetería Campus", "Cafetería (Tecnología Digital y Gestión)", 0.32f, 0.25f),
-    SectorCampusInfo("9", "Pabellón A", "Biblioteca / A106-A109, Aulas A101-A114, Aulas A202-A214, Aulas A301-A314, Centro de Seguridad 201", 0.70f, 0.79f),
-    SectorCampusInfo("10", "Pabellón B", "Aulas B101-B104, Aulas B201-B204, Aulas B301-B304, Auditorio 2 Primer piso, Calidad e Innovación Educativa TI 3er piso", 0.43f, 0.91f),
-    SectorCampusInfo("11", "Pabellón C", "Aulas C2-C6, Lab C1 Hidrometalurgia, C3 Geomecánica, OEP Simuladores C4-C5, Prácticas y Pasantías", 0.48f, 0.53f),
-    SectorCampusInfo("12", "Pabellón G (Dirección)", "Dirección Académica", 0.60f, 0.50f),
-    SectorCampusInfo("13", "Pabellón G (Aulas)", "Aulas G1 - G11", 0.58f, 0.41f),
-    SectorCampusInfo("14", "Pabellón E (Talleres)", "Talleres E1 - E8", 0.35f, 0.46f),
-    SectorCampusInfo("15", "Pabellón E (Electrónica)", "Electricidad y Electrónica, Sala de Profesores", 0.58f, 0.38f),
-    SectorCampusInfo("16", "Pabellón M (Mecánica)", "Departamento de Mecánica, Sala de Profesores, Miller, Laboratorio de Procesos de Minerales", 0.75f, 0.57f),
-    SectorCampusInfo("17", "Talleres de Mecánica", "Talleres de Mecánica M1-M6, M12-M13", 0.75f, 0.46f),
-    SectorCampusInfo("18", "Fab Lab / Talleres M9-M11", "Talleres de Mecánica Fab Lab M9-M11, E9-E10", 0.62f, 0.24f),
-    SectorCampusInfo("19", "Talleres THINK BIG", "Talleres THINK BIG (M7 - M8)", 0.79f, 0.33f),
-    SectorCampusInfo("20", "Pabellón F", "Espacios colaborativos, Aulas 101-106, Aulas 201-206", 0.39f, 0.92f)
+    SectorCampusInfo("1", "Edificio Administrativo", "Promoción y Desarrollo Empresarial, Atención al cliente, Oficina Crédito y Cobranza, Tesorería", 0.76f, 0.85f),
+    SectorCampusInfo("2", "Dirección General", "Dirección General, Oficinas Administrativas, Contabilidad", 0.68f, 0.86f),
+    SectorCampusInfo("3", "Oficina de Consultoría", "Oficina de Consultoría Empresarial y Proyectos", 0.61f, 0.88f),
+    SectorCampusInfo("4", "Aulas D / Tópico", "Aulas D1 Conversa y Psicología, CDP, D2 Aula Lototo, D4 Tópico y Lactario", 0.44f, 0.69f),
+    SectorCampusInfo("5", "Logística / Sub Estación", "Oficina de Logística, Sub Estación Eléctrica, Depósito General", 0.25f, 0.56f),
+    SectorCampusInfo("6", "Pabellón R", "Aulas R1 - R6 (Dpto. Estudios Generales)", 0.22f, 0.37f),
+    SectorCampusInfo("7", "Auditorio Principal", "Auditorio Principal Tecsup Arequipa", 0.23f, 0.26f),
+    SectorCampusInfo("8.1", "Comedor Institucional", "Comedor Central (Dpto. Estudios Generales, Minería y Procesos Químico-Metalúrgicos)", 0.49f, 0.75f),
+    SectorCampusInfo("8.2", "Cafetería Campus", "Cafetería (Tecnología Digital y Gestión)", 0.39f, 0.27f),
+    SectorCampusInfo("9", "Pabellón A", "Biblioteca / A106-A109, Aulas A101-A114, Aulas A202-A214, Aulas A301-A314, Centro de Seguridad 201", 0.70f, 0.77f),
+    SectorCampusInfo("10", "Pabellón B", "Aulas B101-B104, Aulas B201-B204, Aulas B301-B304, Auditorio 2 Primer piso, Calidad e Innovación Educativa TI 3er piso", 0.48f, 0.89f),
+    SectorCampusInfo("11", "Pabellón C", "Aulas C2-C6, Lab C1 Hidrometalurgia, C3 Geomecánica, OEP Simuladores C4-C5, Prácticas y Pasantías", 0.52f, 0.53f),
+    SectorCampusInfo("12", "Pabellón G (Dirección)", "Dirección Académica", 0.61f, 0.50f),
+    SectorCampusInfo("13", "Pabellón G (Aulas)", "Aulas G1 - G11", 0.60f, 0.41f),
+    SectorCampusInfo("14", "Pabellón E (Talleres)", "Talleres E1 - E8", 0.41f, 0.46f),
+    SectorCampusInfo("15", "Pabellón E (Electrónica)", "Electricidad y Electrónica, Sala de Profesores", 0.60f, 0.37f),
+    SectorCampusInfo("16", "Pabellón M (Mecánica)", "Departamento de Mecánica, Sala de Profesores, Miller, Laboratorio de Procesos de Minerales", 0.72f, 0.58f),
+    SectorCampusInfo("17", "Talleres de Mecánica", "Talleres de Mecánica M1-M6, M12-M13", 0.72f, 0.46f),
+    SectorCampusInfo("18", "Fab Lab / Talleres M9-M11", "Talleres de Mecánica Fab Lab M9-M11, E9-E10", 0.62f, 0.26f),
+    SectorCampusInfo("19", "Talleres THINK BIG", "Talleres THINK BIG (M7 - M8)", 0.76f, 0.33f),
+    SectorCampusInfo("20", "Pabellón F", "Espacios colaborativos, Aulas 101-106, Aulas 201-206", 0.43f, 0.90f)
 )
 
 class CampusMapViewModel : ViewModel() {
