@@ -210,9 +210,9 @@ fun LoginScreen(
                         ) {
                             FilledTonalButton(
                                 onClick = {
-                                    username = "estudiante"
+                                    username = "est_software_1"
                                     password = "123"
-                                    ejecutarLogin("estudiante", "123")
+                                    ejecutarLogin("est_software_1", "123")
                                 },
                                 shape = RoundedCornerShape(10.dp),
                                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),

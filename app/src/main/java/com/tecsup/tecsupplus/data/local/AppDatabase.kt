@@ -68,6 +68,15 @@ abstract class AppDatabase : RoomDatabase() {
         }
 
         suspend fun asegurarDatosIniciales(database: AppDatabase) {
+            val uDao = database.usuarioDao()
+            if (uDao.buscarPorUsername("becado_software") == null) {
+                uDao.insertarUsuarios(
+                    listOf(
+                        UsuarioEntity(username = "becado_software", password = "123", nombreCompleto = "Valeria Quispe Mamani (Beca 18)", rol = "ESTUDIANTE", carrera = "SOFTWARE"),
+                        UsuarioEntity(username = "becado_minas", password = "123", nombreCompleto = "Diego Condori Huamán (Beca Talento)", rol = "ESTUDIANTE", carrera = "MINAS")
+                    )
+                )
+            }
             seedMutex.withLock {
                 val userDao = database.usuarioDao()
                 if (userDao.contarUsuarios() > 0) return
