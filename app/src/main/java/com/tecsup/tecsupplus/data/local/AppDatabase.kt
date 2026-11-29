@@ -69,7 +69,7 @@ abstract class AppDatabase : RoomDatabase() {
 
         suspend fun asegurarDatosIniciales(database: AppDatabase) {
             val uDao = database.usuarioDao()
-            if (uDao.buscarPorUsername("becado_software") == null) {
+            if (uDao.login("becado_software", "123") == null) {
                 uDao.insertarUsuarios(
                     listOf(
                         UsuarioEntity(username = "becado_software", password = "123", nombreCompleto = "Valeria Quispe Mamani (Beca 18)", rol = "ESTUDIANTE", carrera = "SOFTWARE"),
