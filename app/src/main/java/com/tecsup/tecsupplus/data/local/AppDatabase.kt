@@ -84,7 +84,9 @@ abstract class AppDatabase : RoomDatabase() {
                 )
                 for (i in 1..5) {
                     listaUsuarios.add(
-                        UsuarioEntity(
+                        UsuarioEntity(username = "becado_software", password = "123", nombreCompleto = "Valeria Quispe Mamani (Beca 18)", rol = "ESTUDIANTE", carrera = "Diseño y Desarrollo de Software"),
+                    UsuarioEntity(username = "becado_minas", password = "123", nombreCompleto = "Diego Condori Huamán (Beca Talento)", rol = "ESTUDIANTE", carrera = "Operaciones Mineras"),
+                    UsuarioEntity(
                             username = "admin$i",
                             password = "123",
                             nombreCompleto = nombresAdmin[i - 1],
@@ -140,7 +142,9 @@ abstract class AppDatabase : RoomDatabase() {
                     val carreraLower = carreraKey.lowercase()
 
                     listaUsuarios.add(
-                        UsuarioEntity(
+                        UsuarioEntity(username = "becado_software", password = "123", nombreCompleto = "Valeria Quispe Mamani (Beca 18)", rol = "ESTUDIANTE", carrera = "Diseño y Desarrollo de Software"),
+                    UsuarioEntity(username = "becado_minas", password = "123", nombreCompleto = "Diego Condori Huamán (Beca Talento)", rol = "ESTUDIANTE", carrera = "Operaciones Mineras"),
+                    UsuarioEntity(
                             username = "prof_admin_$carreraLower",
                             password = "123",
                             nombreCompleto = nombreProfAdmin,
@@ -151,7 +155,9 @@ abstract class AppDatabase : RoomDatabase() {
 
                     for (i in profs.indices) {
                         listaUsuarios.add(
-                            UsuarioEntity(
+                            UsuarioEntity(username = "becado_software", password = "123", nombreCompleto = "Valeria Quispe Mamani (Beca 18)", rol = "ESTUDIANTE", carrera = "Diseño y Desarrollo de Software"),
+                    UsuarioEntity(username = "becado_minas", password = "123", nombreCompleto = "Diego Condori Huamán (Beca Talento)", rol = "ESTUDIANTE", carrera = "Operaciones Mineras"),
+                    UsuarioEntity(
                                 username = "prof_${carreraLower}_${i + 1}",
                                 password = "123",
                                 nombreCompleto = profs[i],
@@ -163,7 +169,9 @@ abstract class AppDatabase : RoomDatabase() {
 
                     for (i in ests.indices) {
                         listaUsuarios.add(
-                            UsuarioEntity(
+                            UsuarioEntity(username = "becado_software", password = "123", nombreCompleto = "Valeria Quispe Mamani (Beca 18)", rol = "ESTUDIANTE", carrera = "Diseño y Desarrollo de Software"),
+                    UsuarioEntity(username = "becado_minas", password = "123", nombreCompleto = "Diego Condori Huamán (Beca Talento)", rol = "ESTUDIANTE", carrera = "Operaciones Mineras"),
+                    UsuarioEntity(
                                 username = "est_${carreraLower}_${i + 1}",
                                 password = "123",
                                 nombreCompleto = ests[i],

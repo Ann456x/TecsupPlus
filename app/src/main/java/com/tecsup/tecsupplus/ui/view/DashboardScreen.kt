@@ -1169,7 +1169,8 @@ fun CalificacionesView(user: UsuarioEntity) {
                             consolidadoVm.actualizarNotaSimulada(cursoNom, nuevaN5)
                         },
                         onResetSimulacion = { consolidadoVm.reiniciarSimulacion() },
-                        onExportarCsvClick = { consolidadoVm.generarYCompartirCsv(context, user) }
+                        onExportarCsvClick = { consolidadoVm.generarYCompartirCsv(context, user) },
+                        esBecadoInicial = user.username.contains("becado", ignoreCase = true) || user.nombreCompleto.contains("Beca", ignoreCase = true)
                     )
                 }
             } else {

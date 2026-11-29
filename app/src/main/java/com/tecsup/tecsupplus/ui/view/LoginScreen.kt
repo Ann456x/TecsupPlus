@@ -263,6 +263,19 @@ fun LoginScreen(
                                 Text("Coord. / Sec.", fontSize = 11.sp, fontWeight = FontWeight.Bold)
                             }
                         }
+                        Spacer(modifier = Modifier.height(6.dp))
+                        FilledTonalButton(
+                            onClick = {
+                                username = "becado_software"
+                                password = "123"
+                                ejecutarLogin("becado_software", "123")
+                            },
+                            shape = RoundedCornerShape(10.dp),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                            modifier = Modifier.fillMaxWidth().height(34.dp)
+                        ) {
+                            Text("🎓 Alumno Becado (Beca 18)", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        }
                     }
                 }
             }
