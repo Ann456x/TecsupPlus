@@ -68,18 +68,17 @@ abstract class AppDatabase : RoomDatabase() {
         }
 
         suspend fun asegurarDatosIniciales(database: AppDatabase) {
-            val uDao = database.usuarioDao()
-            if (uDao.login("becado_software", "123") == null) {
-                uDao.insertarUsuarios(
-                    listOf(
-                        UsuarioEntity(username = "becado_software", password = "123", nombreCompleto = "Valeria Quispe Mamani (Beca 18)", rol = "ESTUDIANTE", carrera = "SOFTWARE"),
-                        UsuarioEntity(username = "becado_minas", password = "123", nombreCompleto = "Diego Condori Huamán (Beca Talento)", rol = "ESTUDIANTE", carrera = "MINAS")
-                    )
-                )
-            }
             seedMutex.withLock {
                 val userDao = database.usuarioDao()
-                if (userDao.contarUsuarios() > 0) return
+                if (userDao.login("becado_software", "123") == null) {
+                    userDao.insertarUsuarios(
+                        listOf(
+                            UsuarioEntity(username = "becado_software", password = "123", nombreCompleto = "Valeria Quispe Mamani (Beca 18)", rol = "ESTUDIANTE", carrera = "SOFTWARE"),
+                            UsuarioEntity(username = "becado_minas", password = "123", nombreCompleto = "Diego Condori Huamán (Beca Talento)", rol = "ESTUDIANTE", carrera = "MINAS")
+                        )
+                    )
+                }
+                if (userDao.login("est_software_1", "123") != null) return
 
                 val cursoDao = database.cursoDao()
                 val listaUsuarios = mutableListOf<UsuarioEntity>()
