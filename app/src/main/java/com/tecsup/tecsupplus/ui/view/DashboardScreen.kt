@@ -1733,6 +1733,7 @@ fun PerfilYAwardView(user: UsuarioEntity) {
         comentarios = db.extraDao().obtenerComentariosPerfil(user.username)
     }
 
+        val esEstudiantePerfil = !esAdminGeneral(user) && !esProfesorAdmin(user) && !esProfesorNormal(user)
     val insignias = listOf(
         Triple("🏆 Madrugador", "Asistir a primera hora 5 semanas seguidas", true),
         Triple("🧠 Atento", "Quedar en el Top 3 del reto cognitivo", true),
@@ -1745,7 +1746,12 @@ fun PerfilYAwardView(user: UsuarioEntity) {
             Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color(0xFF002B49))) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(user.nombreCompleto, fontWeight = FontWeight.Bold, fontSize = 17.sp, color = Color.White)
-                    Text("Rol: ${user.rol} | Carrera: ${user.carrera ?: "Institucional"} | Récord Arcade: $arcadeRecord pts", fontSize = 11.sp, color = Color(0xFFFFD54F))
+                    Text(
+                        text = if (esEstudiantePerfil) "Rol: ${user.rol} | Carrera: ${user.carrera ?: "Institucional"} | Récord Arcade: $arcadeRecord pts"
+                        else "Rol: ${user.rol} | Área: ${user.carrera ?: "Administración Central"} | Sede Arequipa",
+                        fontSize = 11.sp,
+                        color = Color(0xFFFFD54F)
+                    )
                     Spacer(modifier = Modifier.height(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(onClick = { pickerFotoPerfil.launch("image/*") }) {
@@ -1759,23 +1765,25 @@ fun PerfilYAwardView(user: UsuarioEntity) {
             }
         }
 
-        // Insignias y Logros (Gamificación / Badges)
-        item {
-            Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White)) {
-                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("Insignias y Logros Desbloqueados (${insignias.count { it.third }}/${insignias.size})", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Color(0xFF0277BD))
-                    insignias.forEach { (nombre, desc, desbloqueada) ->
-                        Surface(
-                            color = if (desbloqueada) Color(0xFFFFF8E1) else Color(0xFFF5F5F5),
-                            shape = RoundedCornerShape(8.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Row(modifier = Modifier.padding(10.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(nombre, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = Color(0xFF3E2723))
-                                    Text(desc, fontSize = 10.sp, color = Color.DarkGray)
+        // Insignias y Logros solo para Estudiantes
+        if (esEstudiantePerfil) {
+            item {
+                Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("Insignias y Logros Desbloqueados (${insignias.count { it.third }}/${insignias.size})", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Color(0xFF0277BD))
+                        insignias.forEach { (nombre, desc, desbloqueada) ->
+                            Surface(
+                                color = if (desbloqueada) Color(0xFFFFF8E1) else Color(0xFFF5F5F5),
+                                shape = RoundedCornerShape(8.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(modifier = Modifier.padding(10.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(nombre, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = Color(0xFF3E2723))
+                                        Text(desc, fontSize = 10.sp, color = Color.DarkGray)
+                                    }
+                                    Text(if (desbloqueada) "OBTENIDA" else "BLOQUEADA", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = if (desbloqueada) Color(0xFF2E7D32) else Color.Gray)
                                 }
-                                Text(if (desbloqueada) "OBTENIDA" else "BLOQUEADA", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = if (desbloqueada) Color(0xFF2E7D32) else Color.Gray)
                             }
                         }
                     }
