@@ -324,15 +324,15 @@ fun obtenerTodosLosCursosInscritos(): List<CursoInscritoModel> {
 fun obtenerAlumnosPorCurso(codigoCurso: String, carrera: String): List<String> {
     return when (codigoCurso) {
         // SOFTWARE: cada curso tiene su propio grupo de alumnos matriculados
-        "C92317" -> listOf("Aníbal Cuper Apaza", "Jhosep Sebastian Mamani")
-        "C66527" -> listOf("Aníbal Cuper Apaza", "Jhosep Sebastian Mamani")
+        "C92317" -> listOf("Mateo Alejandro Quispe", "Jhosep Sebastian Mamani")
+        "C66527" -> listOf("Mateo Alejandro Quispe", "Jhosep Sebastian Mamani")
         "C66538" -> listOf("Jhosep Sebastian Mamani", "Gianfranco Vargas", "Daniela Condori")
-        "C34327" -> listOf("Aníbal Cuper Apaza", "Jhosep Sebastian Mamani")
-        "C66541" -> listOf("Aníbal Cuper Apaza", "Jhosep Sebastian Mamani")
+        "C34327" -> listOf("Mateo Alejandro Quispe", "Jhosep Sebastian Mamani")
+        "C66541" -> listOf("Mateo Alejandro Quispe", "Jhosep Sebastian Mamani")
         "C84475" -> listOf("Jhosep Sebastian Mamani", "Andrés Felipe Huamán", "Sofía Ramos")
-        "C84474" -> listOf("Aníbal Cuper Apaza", "Jhosep Sebastian Mamani")
+        "C84474" -> listOf("Mateo Alejandro Quispe", "Jhosep Sebastian Mamani")
         "C66550" -> listOf("Jhosep Sebastian Mamani", "Chrona Ruiz", "Andrés Felipe Huamán")
-        "C66552" -> listOf("Aníbal Cuper Apaza", "Jhosep Sebastian Mamani")
+        "C66552" -> listOf("Mateo Alejandro Quispe", "Jhosep Sebastian Mamani")
 
         // MINAS: cada curso tiene su propio grupo de alumnos matriculados
         "M24-11021" -> listOf("Franco Alessandro Zúñiga", "Luciana Belén Valdivia")
@@ -359,7 +359,7 @@ fun obtenerAlumnosPorCurso(codigoCurso: String, carrera: String): List<String> {
         else -> when (carrera.uppercase()) {
             "MINAS" -> listOf("Franco Alessandro Zúñiga", "Luciana Belén Valdivia")
             "VIDEOJUEGOS" -> listOf("Matías Alejandro Benavides", "Ariana Nicole Sotomayor")
-            else -> listOf("Aníbal Cuper Apaza", "Jhosep Sebastian Mamani")
+            else -> listOf("Mateo Alejandro Quispe", "Jhosep Sebastian Mamani")
         }
     }
 }
@@ -1555,7 +1555,7 @@ fun SituacionActualView(user: UsuarioEntity, onIrACalificaciones: () -> Unit = {
                                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0277BD)),
                                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
                             ) {
-                                Text("Simular Notas →", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                                Text("Ver Notas →", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.White)
                             }
                         }
 

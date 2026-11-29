@@ -139,7 +139,7 @@ abstract class AppDatabase : RoomDatabase() {
                             "Ing. Andrea Jimena Salazar", "Ing. Marco Antonio Becerra", "Ing. Daniel Alejandro León",
                             "Ing. Karina Lizeth Ramos", "Ing. Eduardo José Pastor", "Ing. Tatiana Marisol Cárdenas"
                         ),
-                        listOf("Aníbal Cuper Apaza", "Jhosep Sebastian Mamani")
+                        listOf("Mateo Alejandro Quispe", "Jhosep Sebastian Mamani")
                     ),
                     "VIDEOJUEGOS" to Triple(
                         "Ing. Christian Alonso Orosco",

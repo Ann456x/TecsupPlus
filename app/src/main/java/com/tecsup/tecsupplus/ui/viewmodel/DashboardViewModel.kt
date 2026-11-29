@@ -35,7 +35,7 @@ class DashboardViewModel : ViewModel() {
         esProfesorAdmin: Boolean
     ) {
         val baseDatosInstitucional = listOf(
-            AlumnoItem("1", "Aníbal Cuper Apaza", "Diseño y Desarrollo de Software", "Desarrollo de Aplicaciones Móviles (Android/Kotlin)", true, 18.0),
+            AlumnoItem("1", "Mateo Alejandro Quispe", "Diseño y Desarrollo de Software", "Desarrollo de Aplicaciones Móviles (Android/Kotlin)", true, 18.0),
             AlumnoItem("2", "Jhosep Sebastian Mamani", "Diseño y Desarrollo de Software", "Desarrollo de Aplicaciones Móviles (Android/Kotlin)", true, 16.0),
             AlumnoItem("3", "Ricardo Alonso Pimentel", "Diseño y Desarrollo de Software", "Programación Orientada a Objetos", true, 15.0),
             AlumnoItem("4", "Franco Alessandro Zúñiga", "Ingeniería de Minas", "Geología General", true, 15.0),

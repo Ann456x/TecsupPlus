@@ -33,26 +33,28 @@ fun SimuladorNotasCard(
     esBecadoInicial: Boolean = false
 ) {
     var modoBecado by remember(esBecadoInicial) { mutableStateOf(esBecadoInicial) }
-    var etapaUltimosCiclos by remember { mutableStateOf(false) }
+    var verCicloPasado by remember { mutableStateOf(false) }
+
+    val promedioMostrado = if (verCicloPasado) 15.40 else promedioPonderado
 
     val colorPonderado by animateColorAsState(
         targetValue = when {
-            promedioPonderado >= 16.5 -> Color(0xFFFFD54F)
-            promedioPonderado >= 14.5 -> Color(0xFF69F0AE)
-            promedioPonderado >= 13.0 -> Color(0xFFFFB74D)
+            promedioMostrado >= 16.5 -> Color(0xFFFFD54F)
+            promedioMostrado >= 14.5 -> Color(0xFF69F0AE)
+            promedioMostrado >= 13.0 -> Color(0xFFFFB74D)
             else -> Color(0xFFFF8A80)
         },
         animationSpec = tween(300),
         label = "colorPonderado"
     )
 
-    val cursosDesaprobados = cursos.count { c ->
+    val cursosDesaprobados = if (verCicloPasado) 0 else cursos.count { c ->
         val n5 = (notasSimuladasMap[c.nombre] ?: c.nota5Actual.toFloat()).toDouble()
         c.promedioConNota5(n5) < 13.0
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        // Cabecera KPI con degradado institucional
+        // Cabecera KPI simple y clara
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(16.dp),
@@ -75,24 +77,27 @@ fun SimuladorNotasCard(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            text = "SIMULADOR DE MÉRITO, BECA Y EMPLEABILIDAD",
+                            text = if (verCicloPasado) "HISTORIAL CERRADO • CICLO 2026-1"
+                            else "BOLETA Y PROYECCIÓN • CICLO 2026-2",
                             fontWeight = FontWeight.Bold,
                             fontSize = 10.sp,
                             letterSpacing = 0.5.sp,
                             color = Color(0xFFFFD54F)
                         )
-                        Surface(
-                            onClick = onResetSimulacion,
-                            color = Color.White.copy(alpha = 0.14f),
-                            shape = RoundedCornerShape(8.dp)
-                        ) {
-                            Text(
-                                text = "Restaurar",
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = Color.White
-                            )
+                        if (!verCicloPasado) {
+                            Surface(
+                                onClick = onResetSimulacion,
+                                color = Color.White.copy(alpha = 0.14f),
+                                shape = RoundedCornerShape(8.dp)
+                            ) {
+                                Text(
+                                    text = "Restaurar",
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = Color.White
+                                )
+                            }
                         }
                     }
 
@@ -102,9 +107,13 @@ fun SimuladorNotasCard(
                         verticalAlignment = Alignment.Bottom
                     ) {
                         Column {
-                            Text("Promedio Proyectado", fontSize = 11.sp, color = Color(0xFFCFD8DC))
                             Text(
-                                text = String.format(Locale.US, "%.2f", promedioPonderado),
+                                text = if (verCicloPasado) "Promedio Ciclo Pasado" else "Promedio Proyectado",
+                                fontSize = 11.sp,
+                                color = Color(0xFFCFD8DC)
+                            )
+                            Text(
+                                text = String.format(Locale.US, "%.2f", promedioMostrado),
                                 fontSize = 30.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
@@ -114,7 +123,7 @@ fun SimuladorNotasCard(
                         Column(horizontalAlignment = Alignment.End) {
                             Text("Créditos Aprobados", fontSize = 11.sp, color = Color(0xFFCFD8DC))
                             Text(
-                                text = "$creditosAprobados / $totalCreditos cr.",
+                                text = if (verCicloPasado) "$totalCreditos / $totalCreditos cr." else "$creditosAprobados / $totalCreditos cr.",
                                 fontSize = 17.sp,
                                 fontWeight = FontWeight.Bold,
                                 style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
@@ -123,15 +132,15 @@ fun SimuladorNotasCard(
                         }
                     }
 
-                    // Selectores interactivos de Perfil (Regular vs Becado) y Etapa (Ciclos 1-4 vs 5-6)
+                    // Selectores simples: Ciclo Actual vs Ciclo Pasado + Perfil Regular/Becado
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         FilterChip(
-                            selected = !modoBecado,
-                            onClick = { modoBecado = false },
-                            label = { Text("Regular", fontSize = 10.sp, fontWeight = FontWeight.Bold) },
+                            selected = !verCicloPasado,
+                            onClick = { verCicloPasado = false },
+                            label = { Text("Ciclo Actual", fontSize = 10.sp, fontWeight = FontWeight.Bold) },
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = Color(0xFFFFD54F),
                                 selectedLabelColor = Color(0xFF001E36),
@@ -140,26 +149,9 @@ fun SimuladorNotasCard(
                             modifier = Modifier.height(28.dp)
                         )
                         FilterChip(
-                            selected = modoBecado,
-                            onClick = { modoBecado = true },
-                            label = { Text("Becado (≥14.5)", fontSize = 10.sp, fontWeight = FontWeight.Bold) },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = Color(0xFF69F0AE),
-                                selectedLabelColor = Color(0xFF001E36),
-                                labelColor = Color.White
-                            ),
-                            modifier = Modifier.height(28.dp)
-                        )
-                        FilterChip(
-                            selected = etapaUltimosCiclos,
-                            onClick = { etapaUltimosCiclos = !etapaUltimosCiclos },
-                            label = {
-                                Text(
-                                    text = if (etapaUltimosCiclos) "5°–6° Ciclo" else "1°–4° Ciclo",
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
-                            },
+                            selected = verCicloPasado,
+                            onClick = { verCicloPasado = true },
+                            label = { Text("Ciclo Pasado", fontSize = 10.sp, fontWeight = FontWeight.Bold) },
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = Color(0xFF4FC3F7),
                                 selectedLabelColor = Color(0xFF001E36),
@@ -167,153 +159,93 @@ fun SimuladorNotasCard(
                             ),
                             modifier = Modifier.height(28.dp)
                         )
+                        FilterChip(
+                            selected = modoBecado,
+                            onClick = { modoBecado = !modoBecado },
+                            label = {
+                                Text(
+                                    text = if (modoBecado) "Becado (≥14.5)" else "Regular",
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = Color(0xFF69F0AE),
+                                selectedLabelColor = Color(0xFF001E36),
+                                labelColor = Color.White
+                            ),
+                            modifier = Modifier.height(28.dp)
+                        )
                     }
                 }
             }
         }
 
-        // PANEL DE INCENTIVOS ANTI-CONFORMISMO (Beca, Descuento Pensión y Filtro Empresas)
+        // Resumen compacto de metas (sin textos largos)
         Card(
             modifier = Modifier.fillMaxWidth(),
             colors = CardDefaults.cardColors(containerColor = Color(0xFFF8FAFC)),
             border = BorderStroke(1.dp, Color(0xFFCBD5E1)),
             shape = RoundedCornerShape(14.dp)
         ) {
-            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(
-                    text = "METAS DE EXCELENCIA E INCENTIVOS TECSUP",
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 11.sp,
-                    color = Color(0xFF002B49)
-                )
-
-                // 1. Indicador de Retención de Beca o Nivel de Mérito
+            Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (modoBecado) {
-                    val mantieneBeca = promedioPonderado >= 14.5 && cursosDesaprobados == 0
-                    val faltaBeca = (14.5 - promedioPonderado).coerceAtLeast(0.0)
+                    val mantieneBeca = promedioMostrado >= 14.5 && cursosDesaprobados == 0
                     Surface(
                         color = if (mantieneBeca) Color(0xFFE8F5E9) else Color(0xFFFFEBEE),
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(8.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                            Text(
-                                text = if (mantieneBeca) "🎓 BECA ACTIVA Y PROTEGIDA (Meta ≥ 14.5)"
-                                else "🚨 RIESGO DE PÉRDIDA DE BECA (Mín. 14.5 y 0 jalados)",
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 11.sp,
-                                color = if (mantieneBeca) Color(0xFF1B5E20) else Color(0xFFB71C1C)
-                            )
-                            Text(
-                                text = when {
-                                    mantieneBeca -> "Cumples el requisito de beca con +${String.format(Locale.US, "%.2f", promedioPonderado - 14.5)} pts de colchón."
-                                    cursosDesaprobados > 0 -> "Aunque tu promedio sea ${String.format(Locale.US, "%.2f", promedioPonderado)}, tienes $cursosDesaprobados curso(s) < 13.0 y pierdes el beneficio."
-                                    promedioPonderado >= 13.0 -> "Apruebas el ciclo, pero te faltan +${String.format(Locale.US, "%.2f", faltaBeca)} pts para conservar tu beca."
-                                    else -> "Debajo de 13.0 pierdes el ciclo y la beca. Sube +${String.format(Locale.US, "%.2f", faltaBeca)} pts."
-                                },
-                                fontSize = 11.sp,
-                                color = Color(0xFF334155)
-                            )
-                        }
+                        Text(
+                            text = if (mantieneBeca) "🎓 Beca Protegida (≥ 14.5 y 0 cursos jalados)"
+                            else "🚨 Riesgo de perder beca (requiere ≥ 14.5 y aprobar todo)",
+                            modifier = Modifier.padding(10.dp),
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 11.sp,
+                            color = if (mantieneBeca) Color(0xFF1B5E20) else Color(0xFFB71C1C)
+                        )
                     }
                 } else {
-                    val nivelMerito = when {
-                        promedioPonderado >= 18.0 -> "🏆 Décimo Superior (Cuadro de Honor)"
-                        promedioPonderado >= 16.5 -> "🥇 Quinto Superior (Matrícula Preferencial)"
-                        promedioPonderado >= 15.0 -> "🥈 Tercio Superior (Constancia Oficial)"
-                        promedioPonderado >= 13.0 -> "⚠️ Zona Aprobado al Límite (Sin beneficios de mérito)"
-                        else -> "🚨 Zona Riesgo Académico (< 13.0)"
+                    val estadoMerito = when {
+                        promedioMostrado >= 18.0 -> "🏆 Décimo Superior • 50% Descuento en Pensión"
+                        promedioMostrado >= 16.5 -> "🥇 Quinto Superior • 20% Descuento en Pensión"
+                        promedioMostrado >= 15.0 -> "🥈 Tercio Superior • Apto Prácticas Empresas Top"
+                        promedioMostrado >= 13.0 -> "⚠️ Aprobado al límite (Sube a ≥ 15.0 para Tercio Superior)"
+                        else -> "🚨 En riesgo académico (< 13.0)"
                     }
                     Surface(
-                        color = if (promedioPonderado >= 15.0) Color(0xFFE3F2FD) else Color(0xFFFFF8E1),
-                        shape = RoundedCornerShape(10.dp),
+                        color = if (promedioMostrado >= 15.0) Color(0xFFE3F2FD) else Color(0xFFFFF8E1),
+                        shape = RoundedCornerShape(8.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(nivelMerito, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = Color(0xFF002B49))
-                            if (promedioPonderado in 13.0..14.99) {
-                                Text(
-                                    text = "Conformarte con 13.0 te deja fuera del Tercio Superior. Sube +${String.format(Locale.US, "%.2f", 15.0 - promedioPonderado)} pts para desbloquear beneficios.",
-                                    fontSize = 11.sp,
-                                    color = Color(0xFF7C2D12)
-                                )
-                            }
-                        }
-                    }
-                }
-
-                // 2. Descuento en Pensión por Mérito Académico
-                val (tituloDscto, detalleDscto, colorDscto) = when {
-                    promedioPonderado >= 18.0 -> Triple(
-                        "💰 Descuento 50% en Pensión Desbloqueado (Décimo Superior)",
-                        "Ahorro estimado: ~S/ 600 mensuales en el siguiente ciclo académico.",
-                        Color(0xFF1B5E20)
-                    )
-                    promedioPonderado >= 16.5 -> Triple(
-                        "💰 Descuento 20% en Pensión Desbloqueado (Quinto Superior)",
-                        "Ahorro estimado: ~S/ 240/mes. Te faltan +${String.format(Locale.US, "%.2f", 18.0 - promedioPonderado)} pts para el 50%.",
-                        Color(0xFF0277BD)
-                    )
-                    else -> Triple(
-                        "💳 Meta Descuento en Pensión (20% con ≥ 16.5)",
-                        "Te faltan +${String.format(Locale.US, "%.2f", 16.5 - promedioPonderado)} pts en tu ponderado para recategorización por mérito.",
-                        Color(0xFF475569)
-                    )
-                }
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(tituloDscto, fontWeight = FontWeight.Bold, fontSize = 11.sp, color = colorDscto)
-                    Text(detalleDscto, fontSize = 11.sp, color = Color(0xFF475569))
-                }
-
-                Divider(color = Color(0xFFE2E8F0))
-
-                // 3. Filtro Empresas Top Arequipa (adaptado a Ciclos 1°-4° vs Ciclos 5°-6°)
-                val cumpleEmpresa = promedioPonderado >= 15.0 && cursosDesaprobados == 0
-                val faltaEmpresa = (15.0 - promedioPonderado).coerceAtLeast(0.0)
-                if (etapaUltimosCiclos) {
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
-                            text = if (cumpleEmpresa) "🏢 Pasaporte Prácticas Top Desbloqueado (5°–6° Ciclo)"
-                            else "🔒 Filtro Empresas Top Arequipa (Requiere ≥ 15.0)",
+                            text = estadoMerito,
+                            modifier = Modifier.padding(10.dp),
                             fontWeight = FontWeight.Bold,
                             fontSize = 11.sp,
-                            color = if (cumpleEmpresa) Color(0xFF1B5E20) else Color(0xFFB45309)
-                        )
-                        Text(
-                            text = if (cumpleEmpresa) "Cumples el filtro académico de Cerro Verde, Ferreyros y empresas TI líderes."
-                            else "Te faltan +${String.format(Locale.US, "%.2f", faltaEmpresa)} pts para pasar el corte de Tercio Superior en convocatorias.",
-                            fontSize = 11.sp,
-                            color = Color(0xFF475569)
+                            color = Color(0xFF002B49)
                         )
                     }
-                } else {
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(
-                            text = if (cumpleEmpresa) "📈 Ruta Acumulada Empleabilidad: En Rango Competitivo (≥ 15.0)"
-                            else "⚠️ Alerta Promedio Acumulado (Ciclos 1°–4°)",
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 11.sp,
-                            color = if (cumpleEmpresa) Color(0xFF0277BD) else Color(0xFFB45309)
-                        )
-                        Text(
-                            text = if (cumpleEmpresa) "Tu promedio protege tu historial acumulado para postular a empresas top al llegar a 5° ciclo."
-                            else "Sacar 13.0 hoy baja tu acumulado futuro. Sube +${String.format(Locale.US, "%.2f", faltaEmpresa)} pts para blindar tu perfil.",
-                            fontSize = 11.sp,
-                            color = Color(0xFF475569)
-                        )
-                    }
+                }
+
+                if (!verCicloPasado && promedioMostrado < 16.5) {
+                    val faltaDscto = (16.5 - promedioMostrado).coerceAtLeast(0.0)
+                    Text(
+                        text = "💳 Te faltan +${String.format(Locale.US, "%.2f", faltaDscto)} pts para 20% de descuento en pensión (≥ 16.5).",
+                        fontSize = 11.sp,
+                        color = Color(0xFF475569)
+                    )
                 }
             }
         }
 
-        // Tarjetas interactivas por curso con doble meta (Aprobar 13.0 vs Mérito/Beca 15.0)
+        // Lista de cursos: en Ciclo Pasado muestra notas cerradas; en Ciclo Actual deja probar la nota final
         cursos.forEach { curso ->
+            val notaPasada = ((curso.promedioActual + 0.35).coerceIn(13.5, 18.8))
             val n5Sim = notasSimuladasMap[curso.nombre] ?: curso.nota5Actual.toFloat()
-            val promProyectado = curso.promedioConNota5(n5Sim.toDouble())
-            val aprobado = promProyectado >= 13.0
-            val minAprobar = curso.notaMinimaRequeridaEnFinal(13.0)
+            val promProyectado = if (verCicloPasado) notaPasada else curso.promedioConNota5(n5Sim.toDouble())
             val metaObjetivo = if (modoBecado) 14.5 else 15.0
-            val minObjetivo = curso.notaMinimaRequeridaEnFinal(metaObjetivo)
+            val minAprobar = curso.notaMinimaRequeridaEnFinal(13.0)
 
             val targetColor = when {
                 promProyectado >= metaObjetivo -> Color(0xFF2E7D32)
@@ -328,6 +260,7 @@ fun SimuladorNotasCard(
             )
 
             val etiquetaEstado = when {
+                verCicloPasado -> "CERRADO"
                 promProyectado >= metaObjetivo -> if (modoBecado) "BECA OK" else "MÉRITO"
                 promProyectado >= 13.0 -> "AL LÍMITE"
                 else -> "RIESGO"
@@ -348,12 +281,12 @@ fun SimuladorNotasCard(
                     ) {
                         Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
                             Text(curso.nombre, fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Color(0xFF0F172A))
-                            val txtAprobar = if (minAprobar <= 20.0) "Aprobar (13): mín. ${String.format(Locale.US, "%.1f", minAprobar)}" else "Aprobar: requiere susti"
-                            val txtMeta = if (minObjetivo <= 20.0) "Meta ${String.format(Locale.US, "%.1f", metaObjetivo)}: mín. ${String.format(Locale.US, "%.1f", minObjetivo)}" else "Meta ${String.format(Locale.US, "%.1f", metaObjetivo)}: al máximo"
                             Text(
-                                text = "$txtAprobar  •  $txtMeta",
-                                fontSize = 10.sp,
-                                color = Color(0xFF475569)
+                                text = if (verCicloPasado) "Periodo 2026-1 • Curso aprobado"
+                                else if (minAprobar <= 20.0) "Nota mín. en Final para aprobar: ${String.format(Locale.US, "%.1f", minAprobar)}"
+                                else "Requiere evaluación sustitutoria",
+                                fontSize = 11.sp,
+                                color = Color(0xFF64748B)
                             )
                         }
                         Surface(
@@ -381,39 +314,41 @@ fun SimuladorNotasCard(
                         trackColor = Color(0xFFF1F5F9)
                     )
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(
-                            text = "Simular Eval. Final (10%): ${String.format(Locale.US, "%.1f", n5Sim)}",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
-                            color = Color(0xFF0277BD)
-                        )
-                        Text(
-                            text = if (promProyectado >= metaObjetivo) "Cumple meta excelencia"
-                            else if (aprobado) "Aprueba sin mérito"
-                            else "Desaprueba",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = colorEstado
+                    if (!verCicloPasado) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = "Probar nota Examen Final: ${String.format(Locale.US, "%.1f", n5Sim)}",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
+                                color = Color(0xFF0277BD)
+                            )
+                            Text(
+                                text = if (promProyectado >= metaObjetivo) "Cumple meta"
+                                else if (promProyectado >= 13.0) "Aprueba"
+                                else "Desaprueba",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = colorEstado
+                            )
+                        }
+
+                        Slider(
+                            value = n5Sim,
+                            onValueChange = { onNotaSimuladaChange(curso.nombre, it) },
+                            valueRange = 0f..20f,
+                            steps = 39,
+                            colors = SliderDefaults.colors(
+                                thumbColor = Color(0xFF0277BD),
+                                activeTrackColor = colorEstado,
+                                inactiveTrackColor = Color(0xFFE2E8F0)
+                            )
                         )
                     }
-
-                    Slider(
-                        value = n5Sim,
-                        onValueChange = { onNotaSimuladaChange(curso.nombre, it) },
-                        valueRange = 0f..20f,
-                        steps = 39,
-                        colors = SliderDefaults.colors(
-                            thumbColor = Color(0xFF0277BD),
-                            activeTrackColor = colorEstado,
-                            inactiveTrackColor = Color(0xFFE2E8F0)
-                        )
-                    )
                 }
             }
         }
