@@ -103,6 +103,8 @@ data class CalificacionCursoModel(
 )
 
 data class CursoInscritoModel(val nombre: String, val codigo: String, val seccion: String, val detalle: String, val carreraAsociada: String, val docenteAsignado: String, val wppGroup: String, val horaClase: String, val diaClase: String, val aulaDocente: String)
+data class HorarioOverride(val diaClase: String, val horaClase: String, val aulaDocente: String)
+val horariosPersonalizadosAdmin = androidx.compose.runtime.mutableStateMapOf<String, HorarioOverride>()
 data class ClaseDiaModel(val hora: String, val curso: String, val aulaDocente: String)
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -318,7 +320,16 @@ fun obtenerTodosLosCursosInscritos(): List<CursoInscritoModel> {
         CursoInscritoModel("Diseño Sonoro y Audio Interactivo", "V24-55017", "Sección: V24-4-B", "3 Créditos", "Videojuegos", "Ing. Lucía Fernanda Castillo", "https://wa.me/51949263864?text=Grupo_Audio", "10:20 am", "Jueves", "Lab Multimedia"),
         CursoInscritoModel("Interfaz de Usuario (UI/UX) en Videojuegos", "V24-55018", "Sección: V24-4-B", "5 Créditos", "Videojuegos", "Ing. Rodrigo Andrés Silva", "https://wa.me/51949263864?text=Grupo_Multiplayer", "04:20 pm", "Miércoles", "Lab Redes Gaming"),
         CursoInscritoModel("Arte Conceptual y Texturizado PBR", "V24-55019", "Sección: V24-4-B", "4 Créditos", "Videojuegos", "Ing. Melissa Alejandra Flores", "https://wa.me/51949263864?text=Grupo_ArtePBR", "09:00 am", "Sábado", "Lab Diseño Digital")
-    )
+    ).map { curso ->
+        val custom = horariosPersonalizadosAdmin[curso.codigo]
+        if (custom != null) {
+            curso.copy(
+                diaClase = custom.diaClase,
+                horaClase = custom.horaClase,
+                aulaDocente = custom.aulaDocente
+            )
+        } else curso
+    }
 }
 
 fun obtenerAlumnosPorCurso(codigoCurso: String, carrera: String): List<String> {
@@ -1399,28 +1410,102 @@ fun CalificacionesView(user: UsuarioEntity) {
 @Composable
 fun HorarioClasesView(user: UsuarioEntity) {
     var esVistaGeneral by remember { mutableStateOf(true) }
-    val cursosDelUser = obtenerCursosParaUsuario(user)
+    val versionHorarios = horariosPersonalizadosAdmin.size + horariosPersonalizadosAdmin.values.hashCode()
+    val cursosDelUser = remember(user, versionHorarios) { obtenerCursosParaUsuario(user) }
+    val puedeEditarHorario = esAdminGeneral(user) || esProfesorAdmin(user)
+
+    var cursoEditandoHorario by remember { mutableStateOf<CursoInscritoModel?>(null) }
+    var editDia by remember { mutableStateOf("Lunes") }
+    var editHora by remember { mutableStateOf("") }
+    var editAula by remember { mutableStateOf("") }
+    val diasSemana = listOf("Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado")
+
+    if (cursoEditandoHorario != null) {
+        val cEdit = cursoEditandoHorario!!
+        AlertDialog(
+            onDismissRequest = { cursoEditandoHorario = null },
+            title = {
+                Text("Modificar Horario Oficial", fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Color(0xFF002B49))
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("${cEdit.nombre} (${cEdit.codigo})", fontWeight = FontWeight.SemiBold, fontSize = 12.sp, color = Color(0xFF0277BD))
+                    Text("Selecciona el día:", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color.DarkGray)
+                    Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        diasSemana.forEach { d ->
+                            FilterChip(
+                                selected = editDia.equals(d, ignoreCase = true),
+                                onClick = { editDia = d },
+                                label = { Text(d.take(3), fontSize = 11.sp) }
+                            )
+                        }
+                    }
+                    OutlinedTextField(
+                        value = editHora,
+                        onValueChange = { editHora = it },
+                        label = { Text("Hora de clase (ej. 08:00 am)", fontSize = 12.sp) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = editAula,
+                        onValueChange = { editAula = it },
+                        label = { Text("Aula / Laboratorio (ej. Aula A405)", fontSize = 12.sp) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        horariosPersonalizadosAdmin[cEdit.codigo] = HorarioOverride(
+                            diaClase = editDia,
+                            horaClase = editHora.ifBlank { cEdit.horaClase },
+                            aulaDocente = editAula.ifBlank { cEdit.aulaDocente }
+                        )
+                        cursoEditandoHorario = null
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0277BD))
+                ) {
+                    Text("Guardar Cambios", color = Color.White, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { cursoEditandoHorario = null }) {
+                    Text("Cancelar")
+                }
+            }
+        )
+    }
 
     Column(modifier = Modifier.fillMaxSize()) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Column {
+            Column(modifier = Modifier.weight(1f)) {
                 Text("HORARIO DE CLASES - 2026-2", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = Color(0xFF0277BD))
-                Text(text = if (esVistaGeneral) "Modo: Matriz General Semanal" else "Modo: Detalle por Día", fontSize = 11.sp, color = Color.Gray)
+                Text(
+                    text = if (puedeEditarHorario) "Modo Gestión Admin • Toca un curso para editar"
+                    else if (esVistaGeneral) "Modo: Matriz General Semanal" else "Modo: Detalle por Día",
+                    fontSize = 11.sp,
+                    color = if (puedeEditarHorario) Color(0xFF2E7D32) else Color.Gray,
+                    fontWeight = if (puedeEditarHorario) FontWeight.SemiBold else FontWeight.Normal
+                )
             }
             Button(onClick = { esVistaGeneral = !esVistaGeneral }, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0277BD)), modifier = Modifier.height(36.dp)) {
                 Icon(Icons.Default.Refresh, contentDescription = null, tint = Color.White, modifier = Modifier.size(14.dp))
                 Spacer(modifier = Modifier.width(4.dp))
-                Text(text = if (esVistaGeneral) "Cambiar a Por Día" else "Cambiar a General", fontSize = 11.sp, color = Color.White)
+                Text(text = if (esVistaGeneral) "Por Día" else "General", fontSize = 11.sp, color = Color.White)
             }
         }
         Spacer(modifier = Modifier.height(10.dp))
         if (esVistaGeneral) {
             val horizontalScrollState = rememberScrollState()
+            val verticalScrollState = rememberScrollState()
             Card(modifier = Modifier.fillMaxSize(), colors = CardDefaults.cardColors(containerColor = Color.White)) {
-                Column(modifier = Modifier.padding(12.dp).horizontalScroll(horizontalScrollState)) {
+                Column(modifier = Modifier.padding(12.dp).verticalScroll(verticalScrollState).horizontalScroll(horizontalScrollState)) {
                     Row(modifier = Modifier.background(Color(0xFF0277BD)).padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         Box(modifier = Modifier.width(70.dp), contentAlignment = Alignment.Center) { Text("Hora", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp) }
-                        listOf("Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado").forEach { dia ->
+                        diasSemana.forEach { dia ->
                             Box(modifier = Modifier.width(110.dp), contentAlignment = Alignment.Center) { Text(dia, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp) }
                         }
                     }
@@ -1428,14 +1513,28 @@ fun HorarioClasesView(user: UsuarioEntity) {
                     cursosDelUser.forEach { curso ->
                         Row(modifier = Modifier.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             Box(modifier = Modifier.width(70.dp).background(Color(0xFFF0F7FF)).padding(4.dp), contentAlignment = Alignment.Center) { Text(curso.horaClase, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0277BD)) }
-                            listOf("Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado").forEach { dia ->
+                            diasSemana.forEach { dia ->
                                 val esDiaClase = curso.diaClase.equals(dia, ignoreCase = true)
-                                Box(
-                                    modifier = Modifier.width(110.dp).height(55.dp).background(if (esDiaClase) Color(0xFFE1F5FE) else Color(0xFFFAFAFA), RoundedCornerShape(4.dp)).border(0.5.dp, Color.LightGray, RoundedCornerShape(4.dp)).padding(4.dp),
-                                    contentAlignment = Alignment.Center
+                                Surface(
+                                    onClick = {
+                                        if (esDiaClase && puedeEditarHorario) {
+                                            cursoEditandoHorario = curso
+                                            editDia = curso.diaClase
+                                            editHora = curso.horaClase
+                                            editAula = curso.aulaDocente
+                                        }
+                                    },
+                                    enabled = esDiaClase && puedeEditarHorario,
+                                    color = if (esDiaClase) Color(0xFFE1F5FE) else Color(0xFFFAFAFA),
+                                    shape = RoundedCornerShape(4.dp),
+                                    border = androidx.compose.foundation.BorderStroke(0.5.dp, Color.LightGray),
+                                    modifier = Modifier.width(110.dp).height(58.dp)
                                 ) {
-                                    if (esDiaClase) {
-                                        Text("${curso.codigo}\n${curso.aulaDocente}", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0D47A1), textAlign = TextAlign.Center)
+                                    Box(modifier = Modifier.padding(4.dp), contentAlignment = Alignment.Center) {
+                                        if (esDiaClase) {
+                                            val sufijoEdit = if (puedeEditarHorario) " ✏️" else ""
+                                            Text("${curso.codigo}$sufijoEdit\n${curso.aulaDocente}", fontSize = 9.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0D47A1), textAlign = TextAlign.Center)
+                                        }
                                     }
                                 }
                             }
@@ -1445,10 +1544,9 @@ fun HorarioClasesView(user: UsuarioEntity) {
             }
         } else {
             var diaSeleccionado by remember { mutableStateOf("Lunes") }
-            val dias = listOf("Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado")
             val scrollDiasState = rememberScrollState()
             Row(modifier = Modifier.fillMaxWidth().horizontalScroll(scrollDiasState), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                dias.forEach { dia ->
+                diasSemana.forEach { dia ->
                     val seleccionado = dia == diaSeleccionado
                     Button(onClick = { diaSeleccionado = dia }, colors = ButtonDefaults.buttonColors(containerColor = if (seleccionado) Color(0xFF0277BD) else Color.White, contentColor = if (seleccionado) Color.White else Color(0xFF0277BD)), modifier = Modifier.height(38.dp)) {
                         Text(dia, fontSize = 13.sp)
@@ -1466,8 +1564,27 @@ fun HorarioClasesView(user: UsuarioEntity) {
                     items(clasesFiltradasDia) { curso ->
                         Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White)) {
                             Column(modifier = Modifier.padding(14.dp)) {
-                                Surface(color = Color(0xFFE1F5FE), shape = RoundedCornerShape(4.dp)) {
-                                    Text(curso.horaClase, modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0277BD))
+                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                    Surface(color = Color(0xFFE1F5FE), shape = RoundedCornerShape(4.dp)) {
+                                        Text(curso.horaClase, modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0277BD))
+                                    }
+                                    if (puedeEditarHorario) {
+                                        OutlinedButton(
+                                            onClick = {
+                                                cursoEditandoHorario = curso
+                                                editDia = curso.diaClase
+                                                editHora = curso.horaClase
+                                                editAula = curso.aulaDocente
+                                            },
+                                            shape = RoundedCornerShape(8.dp),
+                                            modifier = Modifier.height(30.dp),
+                                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp)
+                                        ) {
+                                            Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(13.dp), tint = Color(0xFF0277BD))
+                                            Spacer(modifier = Modifier.width(4.dp))
+                                            Text("Editar Horario", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0277BD))
+                                        }
+                                    }
                                 }
                                 Spacer(modifier = Modifier.height(6.dp))
                                 Text("${curso.nombre} (${curso.seccion})", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Color(0xFF002B49))
@@ -1501,8 +1618,7 @@ fun HorarioClasesView(user: UsuarioEntity) {
     }
 }
 
-@Composable
-fun MapaCampusArequipaView(user: UsuarioEntity) {
+@Composablefun MapaCampusArequipaView(user: UsuarioEntity) {
     CampusMapScreen(user)
 }
 
