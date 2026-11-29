@@ -797,7 +797,7 @@ fun CalificacionesView(user: UsuarioEntity) {
         val esDocenteOAdmin = esProfesorAdmin(user) || esProfesorNormal(user) || esAdminGeneral(user)
 
     var vistaConsolidado by remember { mutableStateOf(false) }
-    var asistenciasGuardadasMap by remember { mutableStateOf>(emptyMap()) }
+    var asistenciasGuardadasMap by remember { mutableStateOf(emptyMap<String, String>()) }
     var mensajeExcelSync by remember { mutableStateOf<String?>(null) }
 
     // Estados para Análisis de Rendimiento con Groq IA
