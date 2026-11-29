@@ -241,7 +241,7 @@ fun SimuladorNotasCard(
 
         // Lista de cursos: en Ciclo Pasado muestra notas cerradas; en Ciclo Actual deja probar la nota final
         cursos.forEach { curso ->
-            val notaPasada = ((curso.promedioActual + 0.35).coerceIn(13.5, 18.8))
+            val notaPasada = ((curso.promedioConNota5(curso.nota5Actual) + 0.35).coerceIn(13.5, 18.8))
             val n5Sim = notasSimuladasMap[curso.nombre] ?: curso.nota5Actual.toFloat()
             val promProyectado = if (verCicloPasado) notaPasada else curso.promedioConNota5(n5Sim.toDouble())
             val metaObjetivo = if (modoBecado) 14.5 else 15.0
