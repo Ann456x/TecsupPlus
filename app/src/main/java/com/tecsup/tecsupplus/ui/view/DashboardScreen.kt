@@ -1618,7 +1618,8 @@ fun HorarioClasesView(user: UsuarioEntity) {
     }
 }
 
-@Composablefun MapaCampusArequipaView(user: UsuarioEntity) {
+@Composable
+fun MapaCampusArequipaView(user: UsuarioEntity) {
     CampusMapScreen(user)
 }
 
