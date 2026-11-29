@@ -1169,6 +1169,8 @@ fun CalificacionesView(user: UsuarioEntity) {
                             consolidadoVm.actualizarNotaSimulada(cursoNom, nuevaN5)
                         },
                         onResetSimulacion = { consolidadoVm.reiniciarSimulacion() },
+                        onSimular13Click = { consolidadoVm.simularConformismo13() },
+                        onExportarPdfClick = { consolidadoVm.generarYCompartirPdf(context, user) },
                         onExportarCsvClick = { consolidadoVm.generarYCompartirCsv(context, user) },
                         esBecadoInicial = user.username.contains("becado", ignoreCase = true) || user.nombreCompleto.contains("Beca", ignoreCase = true)
                     )
@@ -1518,6 +1520,40 @@ fun SituacionActualView(user: UsuarioEntity, onIrACalificaciones: () -> Unit = {
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(text = "Rol: ${user.rol} | Carrera: ${user.carrera ?: "General"}", fontSize = 13.sp, color = Color.DarkGray)
                     Text(text = "Sede: Arequipa | Estado: ACTIVO (Semana 6)", fontSize = 12.sp, color = Color(0xFF2E7D32), fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+
+        // ALERTA PREVENTIVA DE INASISTENCIAS (REGLA DPI 30% TECSUP)
+        if (esEstudiante) {
+            item {
+                val cursoRiesgo = cursos.firstOrNull()?.nombre ?: "Aplicaciones del Cálculo y Estadística"
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFFFFF8E1)),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFFFB300)),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Text("⚠️", fontSize = 20.sp)
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "ALERTA PREVENTIVA DPI (LÍMITE 30% FALTAS)",
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 11.sp,
+                                color = Color(0xFFE65100)
+                            )
+                            Text(
+                                text = "Tienes 2 inasistencias en $cursoRiesgo (20%). Con 1 falta más repruebas el curso por inasistencia aunque tengas 18 de promedio.",
+                                fontSize = 11.sp,
+                                color = Color(0xFF4E342E)
+                            )
+                        }
+                    }
                 }
             }
         }

@@ -70,6 +70,97 @@ class ConsolidadoViewModel : ViewModel() {
         }
     }
 
+    fun simularConformismo13() {
+        val mapa13 = _uiState.value.cursos.associate { it.nombre to 13.0f }
+        _uiState.update { it.copy(notasSimuladasMap = mapa13) }
+    }
+
+    fun generarYCompartirPdf(context: Context, user: UsuarioEntity) {
+        try {
+            val pdf = android.graphics.pdf.PdfDocument()
+            val pageInfo = android.graphics.pdf.PdfDocument.PageInfo.Builder(595, 842, 1).create()
+            val page = pdf.startPage(pageInfo)
+            val canvas = page.canvas
+
+            val paintHeader = android.graphics.Paint().apply {
+                color = android.graphics.Color.rgb(0, 43, 73)
+                style = android.graphics.Paint.Style.FILL
+            }
+            canvas.drawRect(0f, 0f, 595f, 110f, paintHeader)
+
+            val paintTitle = android.graphics.Paint().apply {
+                color = android.graphics.Color.WHITE
+                textSize = 20f
+                isFakeBoldText = true
+            }
+            val paintSub = android.graphics.Paint().apply {
+                color = android.graphics.Color.rgb(255, 213, 79)
+                textSize = 12f
+                isFakeBoldText = true
+            }
+            canvas.drawText("TECSUP CAMPUS AREQUIPA", 40f, 48f, paintTitle)
+            canvas.drawText("CONSTANCIA DE RENDIMIENTO Y PROYECCIÓN ACADÉMICA 2026-2", 40f, 75f, paintSub)
+
+            val paintBody = android.graphics.Paint().apply {
+                color = android.graphics.Color.BLACK
+                textSize = 12f
+            }
+            val paintBold = android.graphics.Paint().apply {
+                color = android.graphics.Color.rgb(0, 43, 73)
+                textSize = 13f
+                isFakeBoldText = true
+            }
+
+            var y = 145f
+            canvas.drawText("Estudiante: ${user.nombreCompleto}", 40f, y, paintBold); y += 22f
+            canvas.drawText("Carrera: ${user.carrera ?: "Ingeniería de Software"} | Sede: Arequipa", 40f, y, paintBody); y += 32f
+
+            canvas.drawText("DETALLE DE CURSOS Y PROMEDIO PROYECTADO:", 40f, y, paintBold); y += 22f
+            val state = _uiState.value
+            var sumaPond = 0.0
+            var totalCred = 0
+
+            state.cursos.forEach { c ->
+                val n5 = (state.notasSimuladasMap[c.nombre] ?: c.nota5Actual.toFloat()).toDouble()
+                val prom = c.promedioConNota5(n5)
+                sumaPond += prom * c.creditos
+                totalCred += c.creditos
+                val estado = if (prom >= 14.5) "MÉRITO / BECA OK" else if (prom >= 13.0) "APROBADO" else "RIESGO"
+                canvas.drawText("• ${c.nombre} (${c.creditos} cr.) -> ${String.format(java.util.Locale.US, "%.2f", prom)} [$estado]", 45f, y, paintBody)
+                y += 22f
+            }
+
+            val pondFinal = if (totalCred > 0) sumaPond / totalCred else 0.0
+            y += 14f
+            canvas.drawText("PROMEDIO PONDERADO PROYECTADO: ${String.format(java.util.Locale.US, "%.2f", pondFinal)}", 40f, y, paintBold); y += 22f
+
+            val estatus = when {
+                pondFinal >= 16.5 -> "QUINTO SUPERIOR • APTO 20% DESCUENTO PENSIÓN"
+                pondFinal >= 15.0 -> "TERCIO SUPERIOR • APTO EMPLEABILIDAD TOP"
+                pondFinal >= 14.5 -> "BECA ACTIVA PROTEGIDA (META ≥ 14.5)"
+                pondFinal >= 13.0 -> "APROBADO AL LÍMITE (SIN INCENTIVOS DE MÉRITO)"
+                else -> "EN RIESGO ACADÉMICO"
+            }
+            canvas.drawText("Estatus Institucional: $estatus", 40f, y, paintBold)
+
+            pdf.finishPage(page)
+
+            val file = File(context.cacheDir, "Constancia_Merito_TecsupPlus.pdf")
+            file.outputStream().use { pdf.writeTo(it) }
+            pdf.close()
+
+            val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+            val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                type = "application/pdf"
+                putExtra(Intent.EXTRA_STREAM, uri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            context.startActivity(Intent.createChooser(shareIntent, "Compartir Constancia PDF"))
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+    }
+
     fun reiniciarSimulacion() {
         _uiState.update { state ->
             val reset = state.cursos.associate { it.nombre to it.nota5Actual.toFloat() }

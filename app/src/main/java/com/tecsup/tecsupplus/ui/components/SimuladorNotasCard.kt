@@ -29,7 +29,9 @@ fun SimuladorNotasCard(
     totalCreditos: Int,
     onNotaSimuladaChange: (String, Float) -> Unit,
     onResetSimulacion: () -> Unit,
+    onSimular13Click: () -> Unit = {},
     onExportarCsvClick: () -> Unit,
+    onExportarPdfClick: () -> Unit = {},
     esBecadoInicial: Boolean = false
 ) {
     var modoBecado by remember(esBecadoInicial) { mutableStateOf(esBecadoInicial) }
@@ -85,18 +87,33 @@ fun SimuladorNotasCard(
                             color = Color(0xFFFFD54F)
                         )
                         if (!verCicloPasado) {
-                            Surface(
-                                onClick = onResetSimulacion,
-                                color = Color.White.copy(alpha = 0.14f),
-                                shape = RoundedCornerShape(8.dp)
-                            ) {
-                                Text(
-                                    text = "Restaurar",
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = Color.White
-                                )
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Surface(
+                                    onClick = onSimular13Click,
+                                    color = Color(0xFFFFB74D).copy(alpha = 0.25f),
+                                    shape = RoundedCornerShape(8.dp)
+                                ) {
+                                    Text(
+                                        text = "Simular 13.0",
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color(0xFFFFD54F)
+                                    )
+                                }
+                                Surface(
+                                    onClick = onResetSimulacion,
+                                    color = Color.White.copy(alpha = 0.14f),
+                                    shape = RoundedCornerShape(8.dp)
+                                ) {
+                                    Text(
+                                        text = "Restaurar",
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = Color.White
+                                    )
+                                }
                             }
                         }
                     }
@@ -353,18 +370,33 @@ fun SimuladorNotasCard(
             }
         }
 
-        Button(
-            onClick = onExportarCsvClick,
-            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1B5E20)),
-            shape = RoundedCornerShape(12.dp),
-            modifier = Modifier.fillMaxWidth().height(46.dp)
-        ) {
-            Text(
-                text = "Exportar Consolidado a Excel (.CSV)",
-                color = Color.White,
-                fontWeight = FontWeight.Bold,
-                fontSize = 12.sp
-            )
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(
+                onClick = onExportarPdfClick,
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF002B49)),
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.weight(1f).height(46.dp)
+            ) {
+                Text(
+                    text = "Constancia PDF",
+                    color = Color.White,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 12.sp
+                )
+            }
+            Button(
+                onClick = onExportarCsvClick,
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1B5E20)),
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.weight(1f).height(46.dp)
+            ) {
+                Text(
+                    text = "Excel (.CSV)",
+                    color = Color.White,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 12.sp
+                )
+            }
         }
     }
 }
