@@ -1643,7 +1643,7 @@ fun SituacionActualView(user: UsuarioEntity, onIrACalificaciones: () -> Unit = {
         }
 
         // ALERTA PREVENTIVA DE INASISTENCIAS (REGLA DPI 30% TECSUP)
-        if (esEstudiante && listaRiesgosActual.isNotEmpty()) {
+        if (esEstudiante) {
             item {
                 
                 Card(
