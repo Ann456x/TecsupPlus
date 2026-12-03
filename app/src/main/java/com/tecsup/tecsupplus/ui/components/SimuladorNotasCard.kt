@@ -32,10 +32,11 @@ fun SimuladorNotasCard(
     onSimular13Click: () -> Unit = {},
     onExportarCsvClick: () -> Unit,
     onExportarPdfClick: () -> Unit = {},
-    esBecadoInicial: Boolean = false
+    esBecadoInicial: Boolean = false,
+    modoVista: Int = 0 // 0: Completo, 1: Solo Consolidado Ejecutivo, 2: Solo Simulador Semanas 7-16
 ) {
     var modoBecado by remember(esBecadoInicial) { mutableStateOf(esBecadoInicial) }
-    var verCicloPasado by remember { mutableStateOf(false) }
+    var verCicloPasado by remember(modoVista) { mutableStateOf(false) }
 
     val promedioMostrado = if (verCicloPasado) 15.40 else promedioPonderado
 
@@ -80,13 +81,15 @@ fun SimuladorNotasCard(
                     ) {
                         Text(
                             text = if (verCicloPasado) "HISTORIAL CERRADO • CICLO 2026-1"
+                            else if (modoVista == 1) "CONSOLIDADO OFICIAL • SEMANA 6 DE 16"
+                            else if (modoVista == 2) "SIMULADOR PROYECCIÓN • SEMANAS 7 A 16"
                             else "BOLETA Y PROYECCIÓN • CICLO 2026-2",
                             fontWeight = FontWeight.Bold,
                             fontSize = 10.sp,
                             letterSpacing = 0.5.sp,
                             color = Color(0xFFFFD54F)
                         )
-                        if (!verCicloPasado) {
+                        if (!verCicloPasado && modoVista != 1) {
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Surface(
                                     onClick = onSimular13Click,
@@ -125,7 +128,7 @@ fun SimuladorNotasCard(
                     ) {
                         Column {
                             Text(
-                                text = if (verCicloPasado) "Promedio Ciclo Pasado" else "Promedio Proyectado",
+                                text = if (verCicloPasado) "Promedio Ciclo Pasado" else if (modoVista == 1) "Promedio Ponderado Actual" else "Promedio Proyectado",
                                 fontSize = 11.sp,
                                 color = Color(0xFFCFD8DC)
                             )
@@ -256,7 +259,66 @@ fun SimuladorNotasCard(
             }
         }
 
-        // Lista de cursos: en Ciclo Pasado muestra notas cerradas; en Ciclo Actual deja probar la nota final
+        // En modo 1 (Consolidado Ejecutivo) muestra tabla limpia sin sliders; en modo 2 (Simulador) muestra proyección Semanas 7-16
+        if (modoVista == 1) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = Color.White),
+                border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                shape = RoundedCornerShape(16.dp)
+            ) {
+                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        text = if (verCicloPasado) "Resumen Cerrado • Ciclo 2026-1" else "Resumen General por Curso (Corte Semana 6 de 16)",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp,
+                        color = Color(0xFF002B49)
+                    )
+                    cursos.forEach { curso ->
+                        val notaPasada = ((curso.promedioConNota5(curso.nota5Actual) + 0.35).coerceIn(13.5, 18.8))
+                        val promActual = if (verCicloPasado) notaPasada else curso.promedioConNota5(curso.nota5Actual)
+                        val minAprobar = curso.notaMinimaRequeridaEnFinal(13.0)
+                        val metaObj = if (modoBecado) 14.5 else 15.0
+                        val colEst = when {
+                            promActual >= metaObj -> Color(0xFF2E7D32)
+                            promActual >= 13.0 -> Color(0xFF0277BD)
+                            else -> Color(0xFFC62828)
+                        }
+                        val tagEst = when {
+                            verCicloPasado -> "CERRADO"
+                            promActual >= metaObj -> if (modoBecado) "BECA OK" else "MÉRITO"
+                            promActual >= 13.0 -> "APROBADO"
+                            else -> "RIESGO"
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth().background(Color(0xFFF8FAFC), RoundedCornerShape(10.dp)).padding(10.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                                Text(curso.nombre, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = Color(0xFF0F172A))
+                                Text(
+                                    text = if (verCicloPasado) "Periodo 2026-1 • ${curso.creditos} créditos"
+                                    else "Mín. en Eval. Final (N5) para 13.0: ${String.format(Locale.US, "%.1f", minAprobar.coerceAtLeast(0.0))} • ${curso.creditos} cr.",
+                                    fontSize = 10.sp,
+                                    color = Color(0xFF64748B)
+                                )
+                            }
+                            Surface(color = colEst.copy(alpha = 0.12f), shape = RoundedCornerShape(8.dp)) {
+                                Text(
+                                    text = "${String.format(Locale.US, "%.2f", promActual)} • $tagEst",
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 10.sp,
+                                    color = colEst
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        } else {
+            cursos.forEach { curso ->
         cursos.forEach { curso ->
             val notaPasada = ((curso.promedioConNota5(curso.nota5Actual) + 0.35).coerceIn(13.5, 18.8))
             val n5Sim = notasSimuladasMap[curso.nombre] ?: curso.nota5Actual.toFloat()
@@ -279,7 +341,7 @@ fun SimuladorNotasCard(
             val etiquetaEstado = when {
                 verCicloPasado -> "CERRADO"
                 promProyectado >= metaObjetivo -> if (modoBecado) "BECA OK" else "MÉRITO"
-                promProyectado >= 13.0 -> "AL LÍMITE"
+                promProyectado >= 13.0 -> "APROBADO"
                 else -> "RIESGO"
             }
 
@@ -338,7 +400,7 @@ fun SimuladorNotasCard(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             Text(
-                                text = "Probar nota Examen Final: ${String.format(Locale.US, "%.1f", n5Sim)}",
+                                text = "Probar Eval. Final / Proyecto (N5): ${String.format(Locale.US, "%.1f", n5Sim)}",
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"),
@@ -368,6 +430,9 @@ fun SimuladorNotasCard(
                     }
                 }
             }
+        }
+
+        }
         }
 
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

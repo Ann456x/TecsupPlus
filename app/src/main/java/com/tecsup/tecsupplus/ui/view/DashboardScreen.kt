@@ -210,7 +210,7 @@ fun DashboardScreen(user: UsuarioEntity, onLogout: () -> Unit) {
                                         fontSize = 16.sp
                                     )
                                     Text(
-                                        text = "${user.carrera ?: "Campus Sur"} • Semana 6",
+                                        text = "${user.carrera ?: "Campus Sur"} • Semana 6 de 16",
                                         color = Color(0xFFBAE6FD),
                                         fontSize = 10.sp,
                                         fontWeight = FontWeight.Medium
@@ -808,7 +808,7 @@ fun CalificacionesView(user: UsuarioEntity) {
     val cursosInfoMap = remember { obtenerTodosLosCursosInscritos().associateBy { it.codigo } }
         val esDocenteOAdmin = esProfesorAdmin(user) || esProfesorNormal(user) || esAdminGeneral(user)
 
-    var vistaConsolidado by remember { mutableStateOf(false) }
+    var tabCalif by remember { mutableStateOf(0) } // 0: Consolidado, 1: Detalle Curso, 2: Simulador
     var asistenciasGuardadasMap by remember { mutableStateOf(emptyMap<String, String>()) }
     var mensajeExcelSync by remember { mutableStateOf<String?>(null) }
 
@@ -1111,32 +1111,27 @@ fun CalificacionesView(user: UsuarioEntity) {
                 }
             }
 
-            // Selector Detalle por Curso vs Consolidado General
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(
-                    onClick = { vistaConsolidado = false },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = if (!vistaConsolidado) Color(0xFF0277BD) else Color(0xFFE1F5FE),
-                        contentColor = if (!vistaConsolidado) Color.White else Color(0xFF0277BD)
-                    ),
-                    modifier = Modifier.weight(1f).height(34.dp)
-                ) {
-                    Text("Detalle por Curso", fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                }
-                Button(
-                    onClick = { vistaConsolidado = true },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = if (vistaConsolidado) Color(0xFF0277BD) else Color(0xFFE1F5FE),
-                        contentColor = if (vistaConsolidado) Color.White else Color(0xFF0277BD)
-                    ),
-                    modifier = Modifier.weight(1f).height(34.dp)
-                ) {
-                    Text("Consolidado General", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            // 3 Secciones para Estudiante: Consolidado | Detalle Curso | Simulador (Semanas 7-16)
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                val tabsCal = if (!esDocenteOAdmin) listOf("Consolidado", "Detalle Curso", "Simulador") else listOf("Detalle Curso", "Acta Consolidada")
+                tabsCal.forEachIndexed { idx, tituloTab ->
+                    val activo = tabCalif == idx
+                    Button(
+                        onClick = { tabCalif = idx },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (activo) Color(0xFF0277BD) else Color(0xFFE1F5FE),
+                            contentColor = if (activo) Color.White else Color(0xFF0277BD)
+                        ),
+                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp),
+                        modifier = Modifier.weight(1f).height(34.dp)
+                    ) {
+                        Text(tituloTab, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    }
                 }
             }
         }
 
-        if (vistaConsolidado) {
+        if ((!esDocenteOAdmin && (tabCalif == 0 || tabCalif == 2)) || (esDocenteOAdmin && tabCalif == 1)) {
             if (!esDocenteOAdmin) {
                 // CONSOLIDADO INTERACTIVO + SIMULADOR DE NOTAS (MVVM + UDF)
                 item {
@@ -1678,7 +1673,7 @@ fun SituacionActualView(user: UsuarioEntity, onIrACalificaciones: () -> Unit = {
                     Text(text = "Usuario: ${user.nombreCompleto}", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0277BD))
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(text = "Rol: ${user.rol} | Carrera: ${user.carrera ?: "General"}", fontSize = 13.sp, color = Color.DarkGray)
-                    Text(text = "Sede: Arequipa | Estado: ACTIVO (Semana 6)", fontSize = 12.sp, color = Color(0xFF2E7D32), fontWeight = FontWeight.Bold)
+                    Text(text = "Sede: Arequipa | Estado: ACTIVO (Semana 6 de 16)", fontSize = 12.sp, color = Color(0xFF2E7D32), fontWeight = FontWeight.Bold)
                 }
             }
         }
