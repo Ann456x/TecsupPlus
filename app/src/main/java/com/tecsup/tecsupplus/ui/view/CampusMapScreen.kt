@@ -426,36 +426,68 @@ fun CampusMapScreen(
             }
         }
 
-        // Tarjeta de Próxima Clase + Botón Avisar Tardanza con mensaje editable
+        // Tarjeta dinámica según rol: Gestión/Coordinación vs Docente vs Estudiante
         item {
-            Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color(0xFF002B49))) {
-                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            val esAdminOCoord = esAdminGeneral(user) || esProfesorAdmin(user)
+            val esDocenteReg = esProfesorNormal(user)
+            if (esAdminOCoord) {
+                Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color(0xFF002B49))) {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().padding(12.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text(if (user.rol.contains("PROFESOR", true) || user.rol.contains("ADMIN", true)) "PRÓXIMA CLASE A DICTAR:" else "PRÓXIMA CLASE EN HORARIO:", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color(0xFF81D4FA))
-                            Text(uiState.proximaClase.curso, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = Color(0xFFFFD54F))
                             Text(
-                                "${uiState.proximaClase.aula} • Sector [${uiState.proximaClase.sectorNumero}] • ${uiState.proximaClase.horaTexto}",
-                                fontSize = 11.sp,
-                                color = Color.White
-                            )
-                        }
-                        Surface(color = Color(0xFF2E7D32), shape = RoundedCornerShape(8.dp)) {
-                            Text(
-                                text = "Faltan ${uiState.proximaClase.minutosRestantes} min",
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+                                if (esAdminGeneral(user)) "PANEL DE SUPERVISIÓN GENERAL:" else "COORDINACIÓN DE CARRERA (${user.carrera?.uppercase() ?: "GENERAL"}):",
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = Color.White
+                                color = Color(0xFF81D4FA)
                             )
+                            Text("Plano Oficial de Campus • 20 Sectores Activos", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = Color(0xFFFFD54F))
+                            Text("Selecciona cualquier sector en el mapa para trazar ruta o inspeccionar aulas.", fontSize = 11.sp, color = Color.White)
+                        }
+                        Surface(color = Color(0xFF0277BD), shape = RoundedCornerShape(8.dp)) {
+                            Text("Modo Gestión", modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp), fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color.White)
                         }
                     }
+                }
+            } else {
+                val mins = uiState.proximaClase.minutosRestantes
+                val badgeTiempo = when {
+                    uiState.proximaClase.horaTexto.startsWith("Hoy", true) && mins < 60 -> "Faltan $mins min"
+                    uiState.proximaClase.horaTexto.startsWith("Hoy", true) -> "En ${mins / 60}h ${mins % 60}m"
+                    mins < 2880 -> "Mañana"
+                    else -> "En ${mins / 1440} días"
+                }
+                Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color(0xFF002B49))) {
+                    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(if (esDocenteReg) "PRÓXIMA CLASE A DICTAR:" else "PRÓXIMA CLASE EN HORARIO:", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color(0xFF81D4FA))
+                                Text(uiState.proximaClase.curso, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = Color(0xFFFFD54F))
+                                Text(
+                                    "${uiState.proximaClase.aula} • Sector [${uiState.proximaClase.sectorNumero}] • ${uiState.proximaClase.horaTexto}",
+                                    fontSize = 11.sp,
+                                    color = Color.White
+                                )
+                            }
+                            Surface(color = Color(0xFF2E7D32), shape = RoundedCornerShape(8.dp)) {
+                                Text(
+                                    text = badgeTiempo,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.White
+                                )
+                            }
+                        }
 
-                    val esDocenteOAdminMap = user.rol.contains("PROFESOR", ignoreCase = true) || user.rol.contains("ADMIN", ignoreCase = true); if (!esDocenteOAdminMap) {
+                        if (!esDocenteReg) {
                         Button(
                             onClick = { mapViewModel.abrirDialogoTardanza(true) },
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFF6D00)),
@@ -472,6 +504,8 @@ fun CampusMapScreen(
                     }
                 }
             }
+        }
+
         }
 
         if (!uiState.vistaExterior) {
