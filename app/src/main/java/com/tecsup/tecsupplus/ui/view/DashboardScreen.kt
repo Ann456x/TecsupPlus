@@ -1138,7 +1138,7 @@ fun CalificacionesView(user: UsuarioEntity) {
                     val consolidadoVm: ConsolidadoViewModel = viewModel()
                     val simState by consolidadoVm.uiState.collectAsState()
 
-                    val listaCursosSim = remember(calificacionesCursos, user) {
+                    val listaCursosSim = remember(calificacionesCursos, user, notasGuardadas.toMap()) {
                         calificacionesCursos.map { curso ->
                             val al = curso.alumnosCalificaciones.firstOrNull {
                                 it.nombreAlumno.equals(user.nombreCompleto, ignoreCase = true) ||
@@ -1148,11 +1148,11 @@ fun CalificacionesView(user: UsuarioEntity) {
                             CursoResumenSimulacion(
                                 nombre = curso.curso,
                                 creditos = 4,
-                                nota1 = al.nota1,
-                                nota2 = al.nota2,
-                                nota3 = al.nota3,
-                                nota4 = al.nota4,
-                                nota5Actual = al.nota5
+                                nota1 = notasGuardadas["${curso.codigo}|${al.nombreAlumno}"]?.nota1 ?: al.nota1,
+                                nota2 = notasGuardadas["${curso.codigo}|${al.nombreAlumno}"]?.nota2 ?: al.nota2,
+                                nota3 = notasGuardadas["${curso.codigo}|${al.nombreAlumno}"]?.nota3 ?: al.nota3,
+                                nota4 = notasGuardadas["${curso.codigo}|${al.nombreAlumno}"]?.nota4 ?: al.nota4,
+                                nota5Actual = notasGuardadas["${curso.codigo}|${al.nombreAlumno}"]?.nota5 ?: al.nota5
                             )
                         }
                     }
@@ -1179,7 +1179,8 @@ fun CalificacionesView(user: UsuarioEntity) {
                         onSimular13Click = { consolidadoVm.simularConformismo13() },
                         onExportarPdfClick = { consolidadoVm.generarYCompartirPdf(context, user) },
                         onExportarCsvClick = { consolidadoVm.generarYCompartirCsv(context, user) },
-                        esBecadoInicial = user.username.contains("becado", ignoreCase = true) || user.nombreCompleto.contains("Beca", ignoreCase = true)
+                        esBecadoInicial = user.username.contains("becado", ignoreCase = true) || user.nombreCompleto.contains("Beca", ignoreCase = true),
+                        modoVista = if (tabCalif == 0) 1 else 2
                     )
                 }
             } else {
@@ -1636,7 +1637,7 @@ fun SituacionActualView(user: UsuarioEntity, onIrACalificaciones: () -> Unit = {
     val prefsPen = remember { ctxPen.getSharedPreferences("tecsup_pensiones_prefs", android.content.Context.MODE_PRIVATE) }
     val todosAlumnosAdmin = remember { obtenerCursosParaUsuario(user).flatMap { obtenerAlumnosPorCurso(it.codigo, it.carreraAsociada) }.distinct().sorted() }
     val deudoresDefault = remember { setOf("Mateo Alejandro Quispe", "Camila Torres", "Brayan Mamani") }
-    val conceptosCuotas = remember { listOf("Cuota 1 (Sem 1)", "Cuota 2 (Sem 3)", "Cuota 3 (Sem 5)", "Cuota 4 (Sem 6 - Actual)") }
+    val conceptosCuotas = remember { listOf("Cuota 1 (Agosto)", "Cuota 2 (Septiembre)", "Cuota 3 (Octubre)", "Cuota 4 (Noviembre - Actual)") }
     val mapaCuotas = remember { mutableStateMapOf<String, Boolean>().apply { todosAlumnosAdmin.forEach { al -> for (idx in 0..3) { val defOk = if (idx < 3) true else !deudoresDefault.contains(al); put("$al|$idx", prefsPen.getBoolean("$al|$idx", defOk)) } } } }
     var alumnoExpandido by remember { mutableStateOf<String?>(null) }
     var hayCambiosPen by remember { mutableStateOf(false) }
