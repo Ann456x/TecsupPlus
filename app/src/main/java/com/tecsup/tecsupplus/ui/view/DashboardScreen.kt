@@ -1628,7 +1628,48 @@ fun MapaCampusArequipaView(user: UsuarioEntity) {
 fun SituacionActualView(user: UsuarioEntity, onIrACalificaciones: () -> Unit = {}) {
     val cursos = remember(user) { obtenerCursosParaUsuario(user) }
     val calificaciones = remember(user) { obtenerCalificacionesMemoria(user) }
-    val esEstudiante = !esAdminGeneral(user) && !esProfesorAdmin(user) && !esProfesorNormal(user); val prefsAsisDpi = LocalContext.current.getSharedPreferences("tecsup_asistencias_prefs", android.content.Context.MODE_PRIVATE); val riesgoFaltas = remember(user.nombreCompleto, cursos) { cursos.mapNotNull { c -> val f = (1..6).count { sem -> prefsAsisDpi.getString("${c.codigo}_${user.nombreCompleto}_S$sem", "") == "F" }; if (f >= 2) "${c.nombre}: $f faltas (${(f * 100) / 10}% - límite DPI 30%)" else null }.firstOrNull() }; val riesgoNota = remember(user.nombreCompleto, calificaciones) { calificaciones.mapNotNull { c -> val al = c.alumnosCalificaciones.firstOrNull { it.nombreAlumno == user.nombreCompleto } ?: return@mapNotNull null; val pr = al.nota1*0.3 + al.nota2*0.2 + al.nota3*0.2 + al.nota4*0.2 + al.nota5*0.1; if (pr < 13.0) "${c.curso}: promedio bajo (${String.format("%.1f", pr)} / 20)" else null }.firstOrNull() }; val listaRiesgosActual = listOfNotNull(riesgoFaltas, riesgoNota); val ctxPen = LocalContext.current; val prefsPen = remember { ctxPen.getSharedPreferences("tecsup_pensiones_prefs", android.content.Context.MODE_PRIVATE) }; val todosAlumnosAdmin = remember { obtenerCursosParaUsuario(user).flatMap { obtenerAlumnosPorCurso(it.codigo, it.carreraAsociada) }.distinct().sorted() }; val deudoresDefault = remember { setOf("Mateo Alejandro Quispe", "Camila Torres", "Brayan Mamani") }; val conceptosCuotas = remember { listOf("Cuota 1 (Sem 1)", "Cuota 2 (Sem 3)", "Cuota 3 (Sem 5)", "Cuota 4 (Sem 6 - Actual)") }; val mapaCuotas = remember { mutableStateMapOf<String, Boolean>().apply { todosAlumnosAdmin.forEach { al -> for (idx in 0..3) { val defOk = if (idx < 3) true else !deudoresDefault.contains(al); put("$al|$idx", prefsPen.getBoolean("$al|$idx", defOk)) } } } }; var alumnoExpandido by remember { mutableStateOf<String?>(null) }; var hayCambiosPen by remember { mutableStateOf(false) }
+    val esEstudiante = !esAdminGeneral(user) && !esProfesorAdmin(user) && !esProfesorNormal(user)
+    val ctxPen = LocalContext.current
+    val repoSituacion = remember { TecsupRepository(ctxPen) }
+    val asistenciasMem = remember(user) { obtenerAsistenciasMemoria(user) }
+    val mapaAsisRoom = remember { mutableStateMapOf<String, String>() }
+    val mapaNotasRoom = remember { mutableStateMapOf<String, RegistroNotaPersistenteEntity>() }
+    LaunchedEffect(user) {
+        mapaAsisRoom.clear(); mapaAsisRoom.putAll(repoSituacion.obtenerMapaAsistenciasGuardadas())
+        mapaNotasRoom.clear(); mapaNotasRoom.putAll(repoSituacion.obtenerMapaNotasGuardadas())
+    }
+    val prefsPen = remember { ctxPen.getSharedPreferences("tecsup_pensiones_prefs", android.content.Context.MODE_PRIVATE) }
+    val todosAlumnosAdmin = remember { obtenerCursosParaUsuario(user).flatMap { obtenerAlumnosPorCurso(it.codigo, it.carreraAsociada) }.distinct().sorted() }
+    val deudoresDefault = remember { setOf("Mateo Alejandro Quispe", "Camila Torres", "Brayan Mamani") }
+    val conceptosCuotas = remember { listOf("Cuota 1 (Sem 1)", "Cuota 2 (Sem 3)", "Cuota 3 (Sem 5)", "Cuota 4 (Sem 6 - Actual)") }
+    val mapaCuotas = remember { mutableStateMapOf<String, Boolean>().apply { todosAlumnosAdmin.forEach { al -> for (idx in 0..3) { val defOk = if (idx < 3) true else !deudoresDefault.contains(al); put("$al|$idx", prefsPen.getBoolean("$al|$idx", defOk)) } } } }
+    var alumnoExpandido by remember { mutableStateOf<String?>(null) }
+    var hayCambiosPen by remember { mutableStateOf(false) }
+    val riesgosFaltas = remember(user.nombreCompleto, asistenciasMem, mapaAsisRoom.size) {
+        asistenciasMem.mapNotNull { cur ->
+            val totalSems = cur.historialAlumnos.size.coerceAtLeast(6)
+            val faltas = cur.historialAlumnos.count { (sem, listaAl) ->
+                val al = listaAl.firstOrNull { it.nombreAlumno.equals(user.nombreCompleto, true) || user.nombreCompleto.contains(it.nombreAlumno, true) }
+                val est = mapaAsisRoom["${cur.codigo}|$sem|${al?.nombreAlumno ?: user.nombreCompleto}"] ?: al?.estado ?: ""
+                est.equals("F", true) || est.startsWith("Ausente", true) || est.startsWith("Falta", true)
+            }
+            val pct = (faltas * 100) / totalSems
+            if (faltas >= 2) "Inasistencias en ${cur.curso}: $faltas de $totalSems sesiones ($pct% - límite DPI 30%)" else null
+        }
+    }
+    val riesgosNotas = remember(user.nombreCompleto, calificaciones, mapaNotasRoom.size) {
+        calificaciones.mapNotNull { c ->
+            val al = c.alumnosCalificaciones.firstOrNull { it.nombreAlumno.equals(user.nombreCompleto, true) || user.nombreCompleto.contains(it.nombreAlumno, true) } ?: return@mapNotNull null
+            val g = mapaNotasRoom["${c.codigo}|${al.nombreAlumno}"]
+            val pr = if (g != null) (g.nota1 * 0.30 + g.nota2 * 0.20 + g.nota3 * 0.20 + g.nota4 * 0.20 + g.nota5 * 0.10) else al.calcularPromedioFinal()
+            if (pr < 13.0) "Promedio desaprobatorio en ${c.curso}: ${String.format("%.2f", pr)} / 20 (mínimo 13.0)" else null
+        }
+    }
+    val riesgoPension = remember(user.nombreCompleto, mapaCuotas.toMap()) {
+        val pendientes = (0..3).filter { idx -> mapaCuotas["${user.nombreCompleto}|$idx"] != true }.map { conceptosCuotas[it] }
+        if (pendientes.isNotEmpty()) listOf("Pensión pendiente: ${pendientes.joinToString(", ")} (S/ ${pendientes.size * 850}.00)") else emptyList()
+    }
+    val listaRiesgosActual = riesgosFaltas + riesgosNotas + riesgoPension
 
     LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxSize()) {
         item {
