@@ -22,8 +22,7 @@ data class CursoResumenSimulacion(
     val nota5Actual: Double
 ) {
     // Pesos oficiales: 30% + 20% + 20% + 20% + 10%
-    fun promedioConNota5(n5Simulada: Double): Double =
-        nota1 * 0.30 + nota2 * 0.20 + nota3 * 0.20 + nota4 * 0.20 + n5Simulada * 0.10
+    fun promedioConNota5(n5Simulada: Double): Double = ((nota1 * 0.30 + nota2 * 0.20 + nota3 * 0.20 + nota4 * 0.20) / 0.90) * 0.75 + n5Simulada * 0.25
 
     fun notaMinimaRequeridaEnFinal(meta: Double = 13.0): Double {
         val acumulado80 = nota1 * 0.30 + nota2 * 0.20 + nota3 * 0.20 + nota4 * 0.20
@@ -42,12 +41,9 @@ data class CuotaPensionItem(
 data class ConsolidadoUiState(
     val cursos: List<CursoResumenSimulacion> = emptyList(),
     val notasSimuladasMap: Map<String, Float> = emptyMap(),
-    val cuotasPension: List<CuotaPensionItem> = listOf(
+        val cuotasPension: List<CuotaPensionItem> = listOf(
         CuotaPensionItem(1, "Matrícula + Cuota 1 (Agosto)", "15 Ago 2026", 890.00, true),
-        CuotaPensionItem(2, "Cuota 2 (Septiembre)", "15 Sep 2026", 850.00, true),
-        CuotaPensionItem(3, "Cuota 3 (Octubre)", "15 Oct 2026", 850.00, true),
-        CuotaPensionItem(4, "Cuota 4 (Noviembre - Actual)", "30 Nov 2026", 850.00, false),
-        CuotaPensionItem(5, "Cuota 5 (Diciembre - Programada)", "20 Dic 2026", 850.00, false)
+        CuotaPensionItem(2, "Cuota 2 (Septiembre)", "15 Sep 2026", 850.00, false)
     )
 )
 
@@ -125,7 +121,7 @@ class ConsolidadoViewModel : ViewModel() {
                 val prom = c.promedioConNota5(n5)
                 sumaPond += prom * c.creditos
                 totalCred += c.creditos
-                val estado = if (prom >= 14.5) "MÉRITO / BECA OK" else if (prom >= 13.0) "APROBADO" else "RIESGO"
+                val estado = if (prom >= 14.5) "MÉRITO / BECA OK" else if (prom >= 13.0) "APROBADO" else if (n5 <= 0.0 && prom < 10.0) "REPROBADO" else "RIESGO"
                 canvas.drawText("• ${c.nombre} (${c.creditos} cr.) -> ${String.format(java.util.Locale.US, "%.2f", prom)} [$estado]", 45f, y, paintBody)
                 y += 22f
             }
@@ -191,7 +187,7 @@ class ConsolidadoViewModel : ViewModel() {
             state.cursos.forEach { c ->
                 val n5 = state.notasSimuladasMap[c.nombre]?.toDouble() ?: c.nota5Actual
                 val prom = c.promedioConNota5(n5)
-                val estado = if (prom >= 13.0) "APROBADO" else "EN RIESGO"
+                val estado = if (prom >= 13.0) "APROBADO" else "REPROBADO"
                 appendLine("\"${user.nombreCompleto}\",\"${user.carrera ?: "General"}\",\"${c.nombre}\",${c.creditos},${c.nota1},${c.nota2},${c.nota3},${c.nota4},${String.format("%.1f", n5)},${String.format("%.2f", prom)},$estado")
             }
         }
