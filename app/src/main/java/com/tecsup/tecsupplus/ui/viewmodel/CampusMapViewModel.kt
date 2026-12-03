@@ -155,24 +155,54 @@ class CampusMapViewModel : ViewModel() {
 
     private fun calcularProximaClase(user: UsuarioEntity): ClaseProximaHorario {
         val cal = Calendar.getInstance()
+        val dowCal = cal.get(Calendar.DAY_OF_WEEK)
+        val diaIdxActual = when (dowCal) {
+            Calendar.MONDAY -> 0
+            Calendar.TUESDAY -> 1
+            Calendar.WEDNESDAY -> 2
+            Calendar.THURSDAY -> 3
+            Calendar.FRIDAY -> 4
+            Calendar.SATURDAY -> 5
+            else -> 6
+        }
         val minActual = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE)
-        val bloques = listOf(
-            8 * 60 to "08:00 am",
-            10 * 60 + 30 to "10:30 am",
-            14 * 60 to "02:00 pm",
-            16 * 60 + 30 to "04:30 pm",
-            18 * 60 + 50 to "06:50 pm",
-            20 * 60 + 30 to "08:30 pm"
-        )
-        val siguienteBloque = bloques.firstOrNull { it.first > minActual } ?: (8 * 60 + 24 * 60 to "08:00 am (Mañana)")
-        val minsFaltan = (siguienteBloque.first - minActual).coerceAtLeast(1)
+        val minSemanaActual = diaIdxActual * 1440 + minActual
+
+        fun diaAIndice(dia: String): Int = when {
+            dia.contains("Lunes", true) -> 0
+            dia.contains("Martes", true) -> 1
+            dia.contains("Miércoles", true) || dia.contains("Miercoles", true) -> 2
+            dia.contains("Jueves", true) -> 3
+            dia.contains("Viernes", true) -> 4
+            dia.contains("Sábado", true) || dia.contains("Sabado", true) -> 5
+            else -> 0
+        }
+
+        fun horaAMinutos(hora: String): Int {
+            val limpio = hora.trim().lowercase()
+            val esPm = limpio.contains("pm")
+            val partes = limpio.replace("am", "").replace("pm", "").trim().split(":")
+            var h = partes.getOrNull(0)?.trim()?.toIntOrNull() ?: 8
+            val m = partes.getOrNull(1)?.trim()?.toIntOrNull() ?: 0
+            if (esPm && h < 12) h += 12
+            if (!esPm && h == 12) h = 0
+            return h * 60 + m
+        }
 
         val cursosUsuario = com.tecsup.tecsupplus.ui.view.obtenerCursosParaUsuario(user)
-        val cursoElegido = if (cursosUsuario.isNotEmpty()) {
-            val idxBloque = bloques.indexOfFirst { it.first > minActual }.coerceAtLeast(0)
-            cursosUsuario[idxBloque % cursosUsuario.size]
-        } else null
-        if (cursoElegido != null) {
+        if (cursosUsuario.isNotEmpty()) {
+            val candidato = cursosUsuario.map { curso ->
+                val dIdx = diaAIndice(curso.diaClase)
+                val minCurso = horaAMinutos(curso.horaClase)
+                val minSemanaCurso = dIdx * 1440 + minCurso
+                var diff = minSemanaCurso - minSemanaActual
+                if (diff <= 0) diff += 7 * 1440
+                Triple(curso, diff, dIdx == diaIdxActual && minCurso > minActual)
+            }.minByOrNull { it.second }!!
+
+            val cursoElegido = candidato.first
+            val diffMins = candidato.second
+            val esHoy = candidato.third
             val sectorCalc = when {
                 cursoElegido.aulaDocente.contains("Pab. C", true) || cursoElegido.carreraAsociada.equals("MINAS", true) -> "11"
                 cursoElegido.aulaDocente.contains("Pab. B", true) -> "10"
@@ -181,16 +211,17 @@ class CampusMapViewModel : ViewModel() {
             val correoCalc = cursoElegido.docenteAsignado.lowercase()
                 .replace("ing. ", "").replace("mg. ", "").replace("dr. ", "")
                 .trim().replace(" ", ".") + "@tecsup.edu.pe"
+            val textoHora = if (esHoy) "Hoy · ${cursoElegido.horaClase}" else "${cursoElegido.diaClase} · ${cursoElegido.horaClase}"
             return ClaseProximaHorario(
                 curso = cursoElegido.nombre,
                 docente = cursoElegido.docenteAsignado,
                 correoDocente = correoCalc,
                 aula = cursoElegido.aulaDocente,
                 sectorNumero = sectorCalc,
-                horaTexto = siguienteBloque.second,
-                minutosRestantes = minsFaltan
+                horaTexto = textoHora,
+                minutosRestantes = diffMins
             )
         }
-        return ClaseProximaHorario("Desarrollo de Aplicaciones Móviles", "Ing. Carlos Mendoza", "cmendoza@tecsup.edu.pe", "Lab. A205 (Pab. A)", "9", siguienteBloque.second, minsFaltan)
+        return ClaseProximaHorario("Sin clases programadas", user.nombreCompleto, "${user.username}@tecsup.edu.pe", "Campus Arequipa", "9", "Sin horario", 0)
     }
 }
