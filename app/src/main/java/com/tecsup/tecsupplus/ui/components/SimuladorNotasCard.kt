@@ -38,7 +38,7 @@ fun SimuladorNotasCard(
     var modoBecado by remember(esBecadoInicial) { mutableStateOf(esBecadoInicial) }
     var verCicloPasado by remember(modoVista) { mutableStateOf(false) }
 
-    val promedioMostrado = if (verCicloPasado) 15.40 else promedioPonderado
+    val promedioMostrado = promedioPonderado
 
     val colorPonderado by animateColorAsState(
         targetValue = when {
@@ -275,8 +275,7 @@ fun SimuladorNotasCard(
                         color = Color(0xFF002B49)
                     )
                     cursos.forEach { curso ->
-                        val notaPasada = ((curso.promedioConNota5(curso.nota5Actual) + 0.35).coerceIn(13.5, 18.8))
-                        val promActual = if (verCicloPasado) notaPasada else curso.promedioConNota5(curso.nota5Actual)
+                        val promActual = curso.promedioConNota5(curso.nota5Actual)
                         val minAprobar = curso.notaMinimaRequeridaEnFinal(13.0)
                         val metaObj = if (modoBecado) 14.5 else 15.0
                         val colEst = when {
@@ -320,9 +319,8 @@ fun SimuladorNotasCard(
         } else {
             cursos.forEach { curso ->
         cursos.forEach { curso ->
-            val notaPasada = ((curso.promedioConNota5(curso.nota5Actual) + 0.35).coerceIn(13.5, 18.8))
             val n5Sim = notasSimuladasMap[curso.nombre] ?: curso.nota5Actual.toFloat()
-            val promProyectado = if (verCicloPasado) notaPasada else curso.promedioConNota5(n5Sim.toDouble())
+            val promProyectado = curso.promedioConNota5(n5Sim.toDouble())
             val metaObjetivo = if (modoBecado) 14.5 else 15.0
             val minAprobar = curso.notaMinimaRequeridaEnFinal(13.0)
 
