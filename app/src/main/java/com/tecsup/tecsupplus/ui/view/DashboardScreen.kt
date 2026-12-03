@@ -1660,9 +1660,12 @@ fun SituacionActualView(user: UsuarioEntity, onIrACalificaciones: () -> Unit = {
             if (pr < 13.0) "Promedio desaprobatorio en ${c.curso}: ${String.format("%.2f", pr)} / 20 (mínimo 13.0)" else null
         }
     }
-    val riesgoPension = remember(user.nombreCompleto, mapaCuotas.toMap()) {
-        val pendientes = (0..3).filter { idx -> mapaCuotas["${user.nombreCompleto}|$idx"] != true }.map { conceptosCuotas[it] }
-        if (pendientes.isNotEmpty()) listOf("Pensión pendiente: ${pendientes.joinToString(", ")} (S/ ${pendientes.size * 850}.00)") else emptyList()
+    val esBecadoActual = user.username.contains("becado", true) || user.nombreCompleto.contains("Beca", true)
+    val riesgoPension = remember(user.nombreCompleto, mapaCuotas.toMap(), esBecadoActual) {
+        if (esBecadoActual) emptyList() else {
+            val pendientes = (0..3).filter { idx -> mapaCuotas["${user.nombreCompleto}|$idx"] != true }.map { conceptosCuotas[it] }
+            if (pendientes.isNotEmpty()) listOf("Pensión pendiente: ${pendientes.joinToString(", ")} (S/ ${pendientes.size * 850}.00)") else emptyList()
+        }
     }
     val listaRiesgosActual = riesgosFaltas + riesgosNotas + riesgoPension
 
