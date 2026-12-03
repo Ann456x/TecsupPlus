@@ -167,15 +167,30 @@ class CampusMapViewModel : ViewModel() {
         val siguienteBloque = bloques.firstOrNull { it.first > minActual } ?: (8 * 60 + 24 * 60 to "08:00 am (Mañana)")
         val minsFaltan = (siguienteBloque.first - minActual).coerceAtLeast(1)
 
-        val u = user.username.lowercase()
-        return when {
-            u == "prof_videojuegos_8" -> ClaseProximaHorario("Interfaz de Usuario (UI/UX) en Videojuegos", "Docente UI/UX", "docente.vj@tecsup.edu.pe", "Lab. A304 (Pab. A)", "9", siguienteBloque.second, minsFaltan)
-            u == "prof_videojuegos_2" -> ClaseProximaHorario("Programación de Motores (Unity/Unreal)", "Docente Motores", "motores.vj@tecsup.edu.pe", "Lab. A302 (Pab. A)", "9", siguienteBloque.second, minsFaltan)
-            u == "prof_minas_4" -> ClaseProximaHorario("Mecánica de Rocas", "Ing. Roberto Quispe", "rquispe@tecsup.edu.pe", "Lab. C3 (Pab. C)", "11", siguienteBloque.second, minsFaltan)
-            u == "prof_software_2" -> ClaseProximaHorario("Desarrollo de Aplicaciones Móviles", "Ing. Carlos Mendoza", "cmendoza@tecsup.edu.pe", "Lab. A205 (Pab. A)", "9", siguienteBloque.second, minsFaltan)
-            user.carrera.equals("MINAS", true) -> ClaseProximaHorario("Geomecánica y Procesos Mineros", "Ing. Roberto Quispe", "rquispe@tecsup.edu.pe", "Lab. C3 (Pab. C)", "11", siguienteBloque.second, minsFaltan)
-            user.carrera.equals("VIDEOJUEGOS", true) -> ClaseProximaHorario("Interfaz de Usuario (UI/UX) en Videojuegos", "Ing. Valeria Torres", "vtorres@tecsup.edu.pe", "Lab. A304 (Pab. A)", "9", siguienteBloque.second, minsFaltan)
-            else -> ClaseProximaHorario("Desarrollo de Aplicaciones Móviles", "Ing. Carlos Mendoza", "cmendoza@tecsup.edu.pe", "Lab. A205 (Pab. A)", "9", siguienteBloque.second, minsFaltan)
+        val cursosUsuario = com.tecsup.tecsupplus.ui.view.obtenerCursosParaUsuario(user)
+        val cursoElegido = if (cursosUsuario.isNotEmpty()) {
+            val idxBloque = bloques.indexOfFirst { it.first > minActual }.coerceAtLeast(0)
+            cursosUsuario[idxBloque % cursosUsuario.size]
+        } else null
+        if (cursoElegido != null) {
+            val sectorCalc = when {
+                cursoElegido.aulaDocente.contains("Pab. C", true) || cursoElegido.carreraAsociada.equals("MINAS", true) -> "11"
+                cursoElegido.aulaDocente.contains("Pab. B", true) -> "10"
+                else -> "9"
+            }
+            val correoCalc = cursoElegido.docenteAsignado.lowercase()
+                .replace("ing. ", "").replace("mg. ", "").replace("dr. ", "")
+                .trim().replace(" ", ".") + "@tecsup.edu.pe"
+            return ClaseProximaHorario(
+                curso = cursoElegido.nombre,
+                docente = cursoElegido.docenteAsignado,
+                correoDocente = correoCalc,
+                aula = cursoElegido.aulaDocente,
+                sectorNumero = sectorCalc,
+                horaTexto = siguienteBloque.second,
+                minutosRestantes = minsFaltan
+            )
         }
+        return ClaseProximaHorario("Desarrollo de Aplicaciones Móviles", "Ing. Carlos Mendoza", "cmendoza@tecsup.edu.pe", "Lab. A205 (Pab. A)", "9", siguienteBloque.second, minsFaltan)
     }
 }
