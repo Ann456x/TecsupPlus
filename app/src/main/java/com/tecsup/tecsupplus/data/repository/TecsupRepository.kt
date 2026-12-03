@@ -41,17 +41,25 @@ class TecsupRepository(context: Context) {
         pregunta: String,
         rolUsuario: String,
         carrera: String?,
-        contextoAcademicoReal: String = ""
+        contextoAcademicoReal: String = "",
+        nombreUsuario: String = ""
     ): Result<String> {
         val sistema = """
             Eres el Asistente Académico Inteligente de Tecsup Arequipa (Sede Sur - Socabaya).
-            Usuario activo -> Rol: $rolUsuario | Carrera: ${carrera ?: "General"}.
-            Nota mínima aprobatoria en Tecsup: 13.0 (sobre 20).
-            Datos reales actuales del sistema académico del usuario:
-            $contextoAcademicoReal
-            Responde en español, con datos precisos basados en la información anterior cuando te pregunten por cursos, alumnos, notas o asistencias.
+            Usuario autenticado -> Nombre: ${nombreUsuario.ifBlank { "Usuario" }} | Rol: $rolUsuario | Carrera: ${carrera ?: "Todas (Administración)"}.
+            Reglas institucionales Tecsup:
+            - Nota mínima aprobatoria: 13.0 (sobre 20).
+            - Límite máximo de inasistencias: 30% por curso (si llega al 30%, reprueba por DPI).
+            Reglas de privacidad y permisos (RBAC):
+            - Si el rol es ESTUDIANTE o BECADO, responde ÚNICAMENTE con los datos del estudiante autenticado. Nunca reveles datos de otros alumnos.
+            - Si el rol es DOCENTE, responde sobre los cursos que dicta y sus alumnos matriculados.
+            - Si el rol es PROFESOR ADMIN / COORDINADOR, responde sobre todos los cursos y alumnos de su carrera ($carrera).
+            - Si el rol es ADMIN GENERAL, tienes visibilidad completa de todo el campus.
+            Datos reales actuales extraídos de Room DB y del sistema académico:
+            ${contextoAcademicoReal.take(3500)}
+            Responde en español, de forma directa, cordial y usando los datos exactos cuando te pregunten por horarios, aulas, notas, faltas o alumnos en riesgo.
         """.trimIndent()
-        return GroqClient.consultarGroq(sistema, pregunta, 0.5)
+        return GroqClient.consultarGroq(sistema, pregunta, 0.4)
     }
 
     suspend fun generarPreguntasConIA(materialTexto: String): Result<List<PreguntaNearpod>> {

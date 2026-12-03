@@ -1628,7 +1628,7 @@ fun MapaCampusArequipaView(user: UsuarioEntity) {
 fun SituacionActualView(user: UsuarioEntity, onIrACalificaciones: () -> Unit = {}) {
     val cursos = remember(user) { obtenerCursosParaUsuario(user) }
     val calificaciones = remember(user) { obtenerCalificacionesMemoria(user) }
-    val esEstudiante = !esAdminGeneral(user) && !esProfesorAdmin(user) && !esProfesorNormal(user)
+    val esEstudiante = !esAdminGeneral(user) && !esProfesorAdmin(user) && !esProfesorNormal(user); val prefsAsisDpi = LocalContext.current.getSharedPreferences("tecsup_asistencias_prefs", android.content.Context.MODE_PRIVATE); val riesgoFaltas = remember(user.nombreCompleto, cursos) { cursos.mapNotNull { c -> val f = (1..6).count { sem -> prefsAsisDpi.getString("${c.codigo}_${user.nombreCompleto}_S$sem", "") == "F" }; if (f >= 2) "${c.nombre}: $f faltas (${(f * 100) / 10}% - límite DPI 30%)" else null }.firstOrNull() }; val riesgoNota = remember(user.nombreCompleto, calificaciones) { calificaciones.mapNotNull { c -> val al = c.alumnosCalificaciones.firstOrNull { it.nombreAlumno == user.nombreCompleto } ?: return@mapNotNull null; val pr = al.nota1*0.3 + al.nota2*0.2 + al.nota3*0.2 + al.nota4*0.2 + al.nota5*0.1; if (pr < 13.0) "${c.curso}: promedio bajo (${String.format("%.1f", pr)} / 20)" else null }.firstOrNull() }; val listaRiesgosActual = listOfNotNull(riesgoFaltas, riesgoNota); val ctxPen = LocalContext.current; val prefsPen = remember { ctxPen.getSharedPreferences("tecsup_pensiones_prefs", android.content.Context.MODE_PRIVATE) }; val todosAlumnosAdmin = remember { obtenerCursosParaUsuario(user).flatMap { obtenerAlumnosPorCurso(it.codigo, it.carreraAsociada) }.distinct().sorted() }; val deudoresDefault = remember { setOf("Mateo Alejandro Quispe", "Camila Torres", "Brayan Mamani") }; val conceptosCuotas = remember { listOf("Cuota 1 (Sem 1)", "Cuota 2 (Sem 3)", "Cuota 3 (Sem 5)", "Cuota 4 (Sem 6 - Actual)") }; val mapaCuotas = remember { mutableStateMapOf<String, Boolean>().apply { todosAlumnosAdmin.forEach { al -> for (idx in 0..3) { val defOk = if (idx < 3) true else !deudoresDefault.contains(al); put("$al|$idx", prefsPen.getBoolean("$al|$idx", defOk)) } } } }; var alumnoExpandido by remember { mutableStateOf<String?>(null) }; var hayCambiosPen by remember { mutableStateOf(false) }
 
     LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxSize()) {
         item {
@@ -1643,9 +1643,9 @@ fun SituacionActualView(user: UsuarioEntity, onIrACalificaciones: () -> Unit = {
         }
 
         // ALERTA PREVENTIVA DE INASISTENCIAS (REGLA DPI 30% TECSUP)
-        if (esEstudiante) {
+        if (esEstudiante && listaRiesgosActual.isNotEmpty()) {
             item {
-                val cursoRiesgo = cursos.firstOrNull()?.nombre ?: "Aplicaciones del Cálculo y Estadística"
+                
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     colors = CardDefaults.cardColors(containerColor = Color(0xFFFFF8E1)),
@@ -1660,13 +1660,13 @@ fun SituacionActualView(user: UsuarioEntity, onIrACalificaciones: () -> Unit = {
                         Text("⚠️", fontSize = 20.sp)
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "ALERTA PREVENTIVA DPI (LÍMITE 30% FALTAS)",
+                                text = "ALERTA PREVENTIVA DE RIESGO ACADÉMICO (${listaRiesgosActual.size})",
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 11.sp,
                                 color = Color(0xFFE65100)
                             )
                             Text(
-                                text = "Tienes 2 inasistencias en $cursoRiesgo (20%). Con 1 falta más repruebas el curso por inasistencia aunque tengas 18 de promedio.",
+                                text = listaRiesgosActual.joinToString("\n") { "• $it" },
                                 fontSize = 11.sp,
                                 color = Color(0xFF4E342E)
                             )
@@ -1676,8 +1676,8 @@ fun SituacionActualView(user: UsuarioEntity, onIrACalificaciones: () -> Unit = {
             }
         }
 
-        // 1. NOTAS ACTUALES ARRIBA (Lo primero que quiere ver el estudiante)
-        if (esEstudiante) {
+        if (esAdminGeneral(user)) { item { Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color.White), border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE2E8F0)), shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp), elevation = CardDefaults.cardElevation(1.dp)) { Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { val pendientesCount = todosAlumnosAdmin.count { al -> (0..3).any { idx -> mapaCuotas["$al|$idx"] != true } }; Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) { Column { Text("Control de Pensiones (Ciclo 2026-II)", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Color(0xFF0F172A)); Text("Historial Sem 1 a Sem 6 · S/ 850.00 c/u", fontSize = 11.sp, color = Color(0xFF0277BD), fontWeight = FontWeight.SemiBold) }; Surface(color = if (pendientesCount > 0) Color(0xFFFFFBEB) else Color(0xFFDCFCE7), border = androidx.compose.foundation.BorderStroke(1.dp, if (pendientesCount > 0) Color(0xFFFDE68A) else Color(0xFFBBF7D0)), shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp)) { Text(if (pendientesCount > 0) "$pendientesCount con deuda" else "Todos al día", modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp), fontSize = 10.sp, fontWeight = FontWeight.Bold, color = if (pendientesCount > 0) Color(0xFFB45309) else Color(0xFF166534)) } }; Text("Toca un alumno para ver y editar sus 4 cuotas del ciclo:", fontSize = 10.sp, color = Color(0xFF64748B)); todosAlumnosAdmin.forEach { alumno -> val pagadasAl = (0..3).count { idx -> mapaCuotas["$alumno|$idx"] == true }; val alDia = pagadasAl == 4; val abierto = alumnoExpandido == alumno; Column(modifier = Modifier.fillMaxWidth().background(Color(0xFFF8FAFC), androidx.compose.foundation.shape.RoundedCornerShape(10.dp)).padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) { Column(modifier = Modifier.weight(1f)) { Text(alumno, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF334155)); Text("$pagadasAl/4 cuotas pagadas ${if (abierto) "▲" else "▼"}", fontSize = 10.sp, color = Color(0xFF64748B)) }; Surface(onClick = { alumnoExpandido = if (abierto) null else alumno }, color = if (alDia) Color(0xFFDCFCE7) else Color(0xFFFEE2E2), shape = androidx.compose.foundation.shape.RoundedCornerShape(6.dp)) { Text(text = if (alDia) "AL DÍA (4/4)" else "PENDIENTE (${4 - pagadasAl})", modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp), fontSize = 10.sp, fontWeight = FontWeight.Bold, color = if (alDia) Color(0xFF166534) else Color(0xFF991B1B)) } }; if (abierto) { conceptosCuotas.forEachIndexed { idx, titulo -> val cOk = mapaCuotas["$alumno|$idx"] == true; Row(modifier = Modifier.fillMaxWidth().background(Color.White, androidx.compose.foundation.shape.RoundedCornerShape(6.dp)).padding(horizontal = 8.dp, vertical = 5.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) { Text("$titulo · S/ 850.00", fontSize = 11.sp, color = Color(0xFF334155)); Surface(onClick = { mapaCuotas["$alumno|$idx"] = !cOk; hayCambiosPen = true }, color = if (cOk) Color(0xFFDCFCE7) else Color(0xFFFEE2E2), shape = androidx.compose.foundation.shape.RoundedCornerShape(6.dp)) { Text(text = if (cOk) "PAGADO" else "PENDIENTE", modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp), fontSize = 9.sp, fontWeight = FontWeight.Bold, color = if (cOk) Color(0xFF166534) else Color(0xFF991B1B)) } } } } } }; Button(onClick = { val ed = prefsPen.edit(); mapaCuotas.forEach { (k, v) -> ed.putBoolean(k, v) }; ed.apply(); hayCambiosPen = false; android.widget.Toast.makeText(ctxPen, "Pensiones guardadas y sincronizadas con IA", android.widget.Toast.LENGTH_SHORT).show() }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = if (hayCambiosPen) Color(0xFF003B73) else Color(0xFF0277BD)), shape = androidx.compose.foundation.shape.RoundedCornerShape(10.dp)) { Text(if (hayCambiosPen) "Guardar cambios pendientes" else "Guardar estado de pensiones", fontWeight = FontWeight.Bold, fontSize = 12.sp) } } } } }; // 1. NOTAS ACTUALES ARRIBA (Lo primero que quiere ver el estudiante)
+        if (esEstudiante && listaRiesgosActual.isNotEmpty()) {
             item {
                 val resumenNotas = calificaciones.map { c ->
                     val al = c.alumnosCalificaciones.firstOrNull {
@@ -1745,7 +1745,7 @@ fun SituacionActualView(user: UsuarioEntity, onIrACalificaciones: () -> Unit = {
                 val simState by consolidadoVm.uiState.collectAsState()
                 GuiaPensionesCard(
                     codigoAlumno = "TEC-${user.id.toString().padStart(4, '0')}-${user.username.uppercase().take(4)}",
-                    cuotas = simState.cuotasPension
+                    cuotas = remember(user.nombreCompleto, simState.cuotasPension) { val defOkEst = !deudoresDefault.contains(user.nombreCompleto); simState.cuotasPension.mapIndexed { idx, c -> val ok = prefsPen.getBoolean("${user.nombreCompleto}|$idx", if (idx < 3) true else defOkEst); c.copy(pagada = ok) } }
                 )
             }
         }
@@ -2080,7 +2080,7 @@ fun AsistenteIAView(user: UsuarioEntity) {
                                     promptTexto = ""
                                     cargandoIA = true
                                     scope.launch {
-                                        val resumenDatos = buildString {
+                                        val resumenDatos = buildString { if (esAdminGeneral(user)) { val p = context.getSharedPreferences("tecsup_pensiones_prefs", android.content.Context.MODE_PRIVATE); val defDeuda = setOf("Mateo Alejandro Quispe", "Camila Torres", "Brayan Mamani"); val als = obtenerCursosParaUsuario(user).flatMap { obtenerAlumnosPorCurso(it.codigo, it.carreraAsociada) }.distinct().sorted(); val cals = obtenerCalificacionesMemoria(user); appendLine("RESUMEN GLOBAL TODOS LOS ALUMNOS (PENSIONES SEM 1-6 Y NOTAS):"); als.forEach { nom -> val cuotasPend = (0..3).filter { idx -> !p.getBoolean("$nom|$idx", if (idx < 3) true else !defDeuda.contains(nom)) }.map { "Cuota${it+1}" }; val est = if (cuotasPend.isEmpty()) "AL_DIA(4/4)" else "DEBE_${cuotasPend.joinToString("+")}(S/${cuotasPend.size*850})"; val minCurso = cals.mapNotNull { c -> val a = c.alumnosCalificaciones.firstOrNull { it.nombreAlumno == nom } ?: return@mapNotNull null; val pr = a.nota1*0.3 + a.nota2*0.2 + a.nota3*0.2 + a.nota4*0.2 + a.nota5*0.1; "${c.curso.take(18)}:${String.format("%.1f", pr)}" }.joinToString(","); appendLine("- $nom | Pensión:$est | Notas:[$minCurso]") } };
                                             val notasGuardadas = repo.obtenerMapaNotasGuardadas()
                                             obtenerCalificacionesMemoria(user).forEach { c ->
                                                 appendLine("Curso: ${c.curso} (${c.codigo}) - Docente: ${c.docenteAsignado}")
