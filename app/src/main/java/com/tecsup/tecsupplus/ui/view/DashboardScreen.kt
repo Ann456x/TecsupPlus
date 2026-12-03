@@ -1648,8 +1648,8 @@ fun SituacionActualView(user: UsuarioEntity, onIrACalificaciones: () -> Unit = {
                 val est = mapaAsisRoom["${cur.codigo}|$sem|${al?.nombreAlumno ?: user.nombreCompleto}"] ?: al?.estado ?: ""
                 est.equals("F", true) || est.startsWith("Ausente", true) || est.startsWith("Falta", true)
             }
-            val pct = (faltas * 100) / totalSems
-            if (faltas >= 2) "Inasistencias en ${cur.curso}: $faltas de $totalSems sesiones ($pct% - límite DPI 30%)" else null
+            val pctCiclo = (faltas * 100) / 16
+            if (faltas >= 2) "Inasistencias en ${cur.curso}: $faltas de 16 sesiones ($pctCiclo% de 16 sem. - límite DPI 30%)" else null
         }
     }
     val riesgosNotas = remember(user.nombreCompleto, calificaciones, mapaNotasRoom.size) {
@@ -2132,7 +2132,7 @@ fun AsistenteIAView(user: UsuarioEntity) {
                                                         val est = asisGuardadas["${cur.codigo}|$sem|${a?.nombreAlumno ?: user.nombreCompleto}"] ?: a?.estado ?: ""
                                                         est.equals("F", true) || est.startsWith("Ausente", true) || est.startsWith("Falta", true)
                                                     }
-                                                    appendLine("Asistencia ${cur.curso}: $faltas faltas de ${cur.historialAlumnos.size} sesiones (límite DPI 30%)")
+                                                    appendLine("Asistencia ${cur.curso}: $faltas faltas de 16 sesiones del ciclo (corte semana ${cur.historialAlumnos.size} de 16 - límite DPI 30%)")
                                                 }
                                             }
                                             obtenerCalificacionesMemoria(user).forEach { c ->
