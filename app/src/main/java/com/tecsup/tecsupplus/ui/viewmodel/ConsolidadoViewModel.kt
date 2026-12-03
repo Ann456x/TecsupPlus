@@ -47,7 +47,7 @@ data class ConsolidadoUiState(
         CuotaPensionItem(2, "Cuota 2 (Septiembre)", "15 Sep 2026", 850.00, true),
         CuotaPensionItem(3, "Cuota 3 (Octubre)", "15 Oct 2026", 850.00, true),
         CuotaPensionItem(4, "Cuota 4 (Noviembre - Actual)", "30 Nov 2026", 850.00, false),
-        CuotaPensionItem(5, "Cuota 5 (Diciembre - Cierre)", "20 Dic 2026", 850.00, false)
+        CuotaPensionItem(5, "Cuota 5 (Diciembre - Programada)", "20 Dic 2026", 850.00, false)
     )
 )
 
