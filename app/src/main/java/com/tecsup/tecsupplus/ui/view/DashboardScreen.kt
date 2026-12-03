@@ -1726,7 +1726,9 @@ fun SituacionActualView(user: UsuarioEntity, onIrACalificaciones: () -> Unit = {
                         user.nombreCompleto.contains(it.nombreAlumno, ignoreCase = true) ||
                         it.nombreAlumno.contains(user.nombreCompleto, ignoreCase = true)
                     } ?: c.alumnosCalificaciones.first()
-                    c.curso to al.calcularPromedioFinal()
+                    val g = mapaNotasRoom["${c.codigo}|${al.nombreAlumno}"]
+                    val promReal = if (g != null) (g.nota1 * 0.30 + g.nota2 * 0.20 + g.nota3 * 0.20 + g.nota4 * 0.20 + g.nota5 * 0.10) else al.calcularPromedioFinal()
+                    c.curso to promReal
                 }
                 val promedioGeneral = if (resumenNotas.isNotEmpty()) resumenNotas.map { it.second }.average() else 0.0
 
@@ -2123,6 +2125,21 @@ fun AsistenteIAView(user: UsuarioEntity) {
                                     scope.launch {
                                         val resumenDatos = buildString { if (esAdminGeneral(user)) { val p = context.getSharedPreferences("tecsup_pensiones_prefs", android.content.Context.MODE_PRIVATE); val defDeuda = setOf("Mateo Alejandro Quispe", "Camila Torres", "Brayan Mamani"); val als = obtenerCursosParaUsuario(user).flatMap { obtenerAlumnosPorCurso(it.codigo, it.carreraAsociada) }.distinct().sorted(); val cals = obtenerCalificacionesMemoria(user); appendLine("RESUMEN GLOBAL TODOS LOS ALUMNOS (PENSIONES SEM 1-6 Y NOTAS):"); als.forEach { nom -> val cuotasPend = (0..3).filter { idx -> !p.getBoolean("$nom|$idx", if (idx < 3) true else !defDeuda.contains(nom)) }.map { "Cuota${it+1}" }; val est = if (cuotasPend.isEmpty()) "AL_DIA(4/4)" else "DEBE_${cuotasPend.joinToString("+")}(S/${cuotasPend.size*850})"; val minCurso = cals.mapNotNull { c -> val a = c.alumnosCalificaciones.firstOrNull { it.nombreAlumno == nom } ?: return@mapNotNull null; val pr = a.nota1*0.3 + a.nota2*0.2 + a.nota3*0.2 + a.nota4*0.2 + a.nota5*0.1; "${c.curso.take(18)}:${String.format("%.1f", pr)}" }.joinToString(","); appendLine("- $nom | Pensión:$est | Notas:[$minCurso]") } };
                                             val notasGuardadas = repo.obtenerMapaNotasGuardadas()
+                                            val asisGuardadas = repo.obtenerMapaAsistenciasGuardadas()
+                                            val pEst = context.getSharedPreferences("tecsup_pensiones_prefs", android.content.Context.MODE_PRIVATE)
+                                            val defDeudaEst = setOf("Mateo Alejandro Quispe", "Camila Torres", "Brayan Mamani")
+                                            if (!esAdminGeneral(user) && !esProfesorAdmin(user) && !esProfesorNormal(user)) {
+                                                val pendientesEst = (0..3).filter { idx -> !pEst.getBoolean("${user.nombreCompleto}|$idx", if (idx < 3) true else !defDeudaEst.contains(user.nombreCompleto)) }.map { "Cuota ${it + 1}" }
+                                                appendLine("ESTADO PENSIÓN ESTUDIANTE: ${if (pendientesEst.isEmpty()) "Al día (4/4 cuotas pagadas)" else "Debe ${pendientesEst.joinToString(", ")} (S/ ${pendientesEst.size * 850}.00)"}")
+                                                obtenerAsistenciasMemoria(user).forEach { cur ->
+                                                    val faltas = cur.historialAlumnos.count { (sem, l) ->
+                                                        val a = l.firstOrNull { it.nombreAlumno.equals(user.nombreCompleto, true) || user.nombreCompleto.contains(it.nombreAlumno, true) }
+                                                        val est = asisGuardadas["${cur.codigo}|$sem|${a?.nombreAlumno ?: user.nombreCompleto}"] ?: a?.estado ?: ""
+                                                        est.equals("F", true) || est.startsWith("Ausente", true) || est.startsWith("Falta", true)
+                                                    }
+                                                    appendLine("Asistencia ${cur.curso}: $faltas faltas de ${cur.historialAlumnos.size} sesiones (límite DPI 30%)")
+                                                }
+                                            }
                                             obtenerCalificacionesMemoria(user).forEach { c ->
                                                 appendLine("Curso: ${c.curso} (${c.codigo}) - Docente: ${c.docenteAsignado}")
                                                 c.alumnosCalificaciones.forEach { al ->
