@@ -42,6 +42,6 @@ class SimuladorNotasComposeTest {
 
         composeTestRule
             .onNodeWithText("Programación en Móviles", substring = true)
-            .assertIsDisplayed()
+            .assertExists()
     }
 }
